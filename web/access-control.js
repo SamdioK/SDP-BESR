@@ -27,6 +27,11 @@
   const loginPanel = document.getElementById("sdpLoginPanel");
   const requestPanel = document.getElementById("sdpRequestPanel");
 
+  // SDP-BESR accounts are provisioned by authorised platform administrators.
+  // Public self-registration is disabled; administrators send invitations.
+  document.getElementById("sdpShowRequest").hidden = true;
+  requestPanel.hidden = true;
+
   function say(text, colour = "#ffc38e") {
     message.textContent = text;
     message.style.color = colour;
