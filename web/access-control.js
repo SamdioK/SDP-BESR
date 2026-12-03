@@ -1260,7 +1260,13 @@
     };
     const registrationUnits = () => geographyRows.filter(x =>
       x.lga_name === newLga.value && String(x.ward_code) === newWard.value
-    ).sort((a,b) => String(a.pu_name || a.pu_code || a.full_code).localeCompare(String(b.pu_name || b.pu_code || b.full_code)));
+    ).sort((a,b) => {
+      // Keep polling units in official register-code order (001, 002, 003 ...).
+      const codeA = String(a.full_code || a.pu_code || "").trim();
+      const codeB = String(b.full_code || b.pu_code || "").trim();
+      return codeA.localeCompare(codeB, undefined, {numeric:true, sensitivity:"base"}) ||
+        String(a.pu_name || "").localeCompare(String(b.pu_name || ""));
+    });
 
     function setSelectOptions(select, entries, placeholder, query = "") {
       const selected = select.value;
