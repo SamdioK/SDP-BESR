@@ -764,6 +764,50 @@ body.sidebar-collapsed .content {
     height: 46px !important;
   }
 }
+
+/* Laptop sidebar navigation scrolling controls */
+#sidebarNav {
+  min-height: 0;
+  max-height: calc(100vh - 270px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #6d438e #0a302b;
+  padding-right: 3px;
+}
+#sidebarNav::-webkit-scrollbar { width: 6px; }
+#sidebarNav::-webkit-scrollbar-track { background: #0a302b; border-radius: 8px; }
+#sidebarNav::-webkit-scrollbar-thumb { background: #6d438e; border-radius: 8px; }
+.nav-scroll-controls {
+  display: flex;
+  gap: 7px;
+  padding: 8px 3px 10px;
+  flex: 0 0 auto;
+}
+.nav-scroll-controls button {
+  flex: 1;
+  min-height: 32px;
+  border: 1px solid #76509a;
+  border-radius: 7px;
+  background: #173b36;
+  color: #e9d5fa;
+  font-size: 13px;
+  font-weight: 700;
+}
+.nav-scroll-controls button span {
+  font-size: 8px;
+  letter-spacing: .06em;
+  margin-left: 3px;
+}
+.nav-scroll-controls button:disabled {
+  opacity: .35;
+  cursor: default;
+}
+@media (max-width: 900px) {
+  #sidebarNav { max-height: calc(100vh - 250px); }
+  .nav-scroll-controls { padding-top: 5px; }
+}
+
 </style>
 </head>
 <body>
@@ -881,7 +925,7 @@ body.sidebar-collapsed .content {
  <div class="brand"><img class="brand-logo" src="assets/sdp-logo.jpg" alt="Social Democratic Party — Progress logo"><div><b>Benue Arise SDP ESR</b><small>Election Situation Room</small></div></div>
  <div class="workspace"><small>Operating workspace</small><strong>Benue State Command Centre</strong></div>
  <div class="nav-label">Situation room</div>
- <nav class="nav">
+ <nav class="nav" id="sidebarNav">
   <button class="active" data-page="overview"><span class="ico">◫</span>Command centre</button>
   <button data-page="elections"><span class="ico">▤</span>Election management</button>
   <button data-page="geography"><span class="ico">⌖</span>Geographical monitoring</button>
@@ -894,6 +938,10 @@ body.sidebar-collapsed .content {
   <button data-page="audit"><span class="ico">≡</span>Audit & activity logs</button>
   <button data-page="administration"><span class="ico">⚙</span>Administration</button>
  </nav>
+ <div class="nav-scroll-controls" id="navScrollControls" aria-label="Scroll navigation menu">
+  <button type="button" id="navScrollUp" title="Scroll menu up" aria-label="Scroll menu up">↑ <span>SCROLL UP</span></button>
+  <button type="button" id="navScrollDown" title="Scroll menu down" aria-label="Scroll menu down">↓ <span>SCROLL DOWN</span></button>
+ </div>
  <div class="side-bottom"><b>Benue Arise SDP ESR</b>Election Monitoring · Incident Response<br>Results Management System<br>Interface preview · v0.2.6</div>
 </aside>
 <main class="main">
@@ -1441,8 +1489,31 @@ window.addEventListener("resize", () => {
   );
 });
 
+const sidebarNav = document.getElementById("sidebarNav");
+const navScrollUp = document.getElementById("navScrollUp");
+const navScrollDown = document.getElementById("navScrollDown");
+const navScrollControls = document.getElementById("navScrollControls");
+
+function updateNavScrollControls() {
+  if (!sidebarNav || !navScrollControls) return;
+  const hasOverflow = sidebarNav.scrollHeight > sidebarNav.clientHeight + 2;
+  navScrollControls.hidden = !hasOverflow;
+  if (navScrollUp) navScrollUp.disabled = sidebarNav.scrollTop <= 2;
+  if (navScrollDown) navScrollDown.disabled =
+    sidebarNav.scrollTop + sidebarNav.clientHeight >= sidebarNav.scrollHeight - 2;
+}
+navScrollUp?.addEventListener("click", () =>
+  sidebarNav.scrollBy({ top: -Math.max(180, sidebarNav.clientHeight * 0.65), behavior: "smooth" })
+);
+navScrollDown?.addEventListener("click", () =>
+  sidebarNav.scrollBy({ top: Math.max(180, sidebarNav.clientHeight * 0.65), behavior: "smooth" })
+);
+sidebarNav?.addEventListener("scroll", updateNavScrollControls, { passive: true });
+window.addEventListener("resize", updateNavScrollControls);
+
 restoreMenuPosition();
 updateMenuButton();
+requestAnimationFrame(updateNavScrollControls);
 function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");clearTimeout(window._toast);window._toast=setTimeout(()=>t.classList.remove("show"),2800)}
 document.querySelectorAll("[data-toast]").forEach(b=>b.onclick=()=>toast(b.dataset.toast));document.getElementById("bellBtn").onclick=()=>showPage("notifications");
 const modal=document.getElementById("incidentModal");document.getElementById("openIncident").onclick=()=>modal.classList.add("open");["closeModal","cancelModal"].forEach(id=>document.getElementById(id).onclick=()=>modal.classList.remove("open"));modal.onclick=e=>{if(e.target===modal)modal.classList.remove("open")};document.getElementById("incidentForm").onsubmit=e=>{e.preventDefault();modal.classList.remove("open");toast("Preview only: no incident was saved or transmitted.")};
