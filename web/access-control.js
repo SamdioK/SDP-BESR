@@ -1324,8 +1324,28 @@
       const button = rows.querySelector("#sdpCreateOfficer");
       if (!payload.full_name || !payload.email) { status.textContent="Enter the officer's full name and email."; return; }
       button.disabled=true; status.textContent="Creating account and sending invitation...";
-      const result=await client.functions.invoke("sdp-access-admin",{body:payload});
-      if (result.error || result.data?.error) { status.textContent=result.data?.error || result.error.message; button.disabled=false; return; }
+      let result;
+      try {
+        result = await client.functions.invoke("sdp-access-admin",{body:payload});
+      } catch (invokeError) {
+        status.textContent = invokeError?.message || "The registration request could not be completed.";
+        button.disabled=false;
+        return;
+      }
+      if (result.error || result.data?.error) {
+        let detail = result.data?.error || "";
+        const context = result.error?.context;
+        if (!detail && context && typeof context.json === "function") {
+          try {
+            const body = await context.json();
+            detail = body?.error || body?.message || "";
+          } catch (_) {}
+        }
+        const statusCode = context?.status;
+        status.textContent = detail || (statusCode ? "Registration failed (HTTP " + statusCode + "). Please try again or contact the administrator." : result.error?.message || "Registration failed.");
+        button.disabled=false;
+        return;
+      }
       status.textContent=result.data?.message || "Account created.";
       await manageAccess();
     };
