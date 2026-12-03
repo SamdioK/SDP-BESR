@@ -1,5 +1,5 @@
 import {
-  adminClient, authenticate, corsHeaders, jsonResponse, parseBody, requireGpsAdmin, isUuid,
+  adminClient, authenticate, corsHeaders, jsonResponse, parseBody, requireCameraAdmin, isUuid,
 } from "../_shared/camera-common.ts";
 
 Deno.serve(async (req) => {
@@ -11,8 +11,8 @@ Deno.serve(async (req) => {
     if ("error" in auth) return jsonResponse(auth.status, { error: auth.error });
 
     const client = adminClient();
-    if (!(await requireGpsAdmin(client, auth.user.id))) {
-      return jsonResponse(403, { error: "GPS administrator access required" });
+    if (!(await requireCameraAdmin(client, auth.user.id))) {
+      return jsonResponse(403, { error: "Active statewide Camera Administrator access required" });
     }
 
     const body = await parseBody(req);
@@ -58,7 +58,6 @@ Deno.serve(async (req) => {
     if (error) throw new Error("Could not update camera status");
 
     if (action !== "approve") {
-      // Prevent a suspended/retired camera from remaining operationally assigned.
       const { error: assignmentError } = await client
         .from("camera_assignments")
         .update({ assignment_status: "suspended" })
