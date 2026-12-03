@@ -49,6 +49,43 @@
     }[c]));
   }
 
+  function installLogoutControl() {
+    const actions = document.querySelector(".topbar .top-actions");
+    if (!actions || document.getElementById("sdpLogoutBtn")) return;
+
+    const button = document.createElement("button");
+    button.id = "sdpLogoutBtn";
+    button.type = "button";
+    button.textContent = "Log out";
+    button.setAttribute("aria-label", "Sign out of SDP-BESR");
+    button.style.cssText = [
+      "min-height:36px",
+      "padding:0 13px",
+      "border:1px solid #b94d49",
+      "border-radius:8px",
+      "background:#702d2b",
+      "color:#fff",
+      "font-size:11px",
+      "font-weight:800",
+      "white-space:nowrap"
+    ].join(";");
+
+    button.addEventListener("click", async function () {
+      if (!window.confirm("Are you sure you want to sign out of SDP-BESR?")) return;
+      button.disabled = true;
+      button.textContent = "Signing out...";
+      const { error } = await client.auth.signOut({ scope: "local" });
+      if (error) {
+        button.disabled = false;
+        button.textContent = "Log out";
+        say("Sign out failed: " + error.message, "#ffaaa4");
+      }
+    });
+
+    const avatar = actions.querySelector(".avatar");
+    actions.insertBefore(button, avatar || null);
+  }
+
   function installAdminNav() {
     if (document.getElementById("sdpAccessNav")) return;
     const nav = document.querySelector(".sidebar .nav");
@@ -952,6 +989,8 @@
       }
       return;
     }
+
+    installLogoutControl();
 
     const { data: gpsAdmin } = await client.rpc("is_gps_admin");
     if (gpsAdmin === true || ["gps_admin", "super_admin"].includes(access.role)) {
