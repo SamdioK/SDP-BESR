@@ -27,7 +27,7 @@ export function adminClient(): SupabaseClient {
 
 export async function authenticate(req: Request) {
   const header = req.headers.get("Authorization") || "";
-  const match = header.match(/^Bearer\s+(.+)$/i);
+  const match = header.match(/^Bearer\\s+(.+)$/i);
   if (!match) return { error: "Missing bearer token", status: 401 as const };
 
   const token = match[1];
@@ -48,6 +48,27 @@ export async function requireGpsAdmin(client: SupabaseClient, userId: string) {
     .maybeSingle();
 
   if (error) throw new Error(`Administrator lookup failed: ${error.message}`);
+  return !!data;
+}
+
+/**
+ * Camera administration is reserved for GPS platform administrators and
+ * explicitly approved, active, statewide camera_admin accounts.
+ * Narrower geographical scopes must use dedicated scoped workflows.
+ */
+export async function requireCameraAdmin(client: SupabaseClient, userId: string) {
+  if (await requireGpsAdmin(client, userId)) return true;
+
+  const { data, error } = await client
+    .from("sdp_user_access")
+    .select("user_id")
+    .eq("user_id", userId)
+    .eq("role", "camera_admin")
+    .eq("account_status", "active")
+    .eq("scope_type", "state")
+    .maybeSingle();
+
+  if (error) throw new Error(`Camera administrator lookup failed: ${error.message}`);
   return !!data;
 }
 
