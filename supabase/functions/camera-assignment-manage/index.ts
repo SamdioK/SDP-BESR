@@ -1,5 +1,5 @@
 import {
-  adminClient, authenticate, corsHeaders, jsonResponse, parseBody, requireGpsAdmin,
+  adminClient, authenticate, corsHeaders, jsonResponse, parseBody, requireCameraAdmin,
   isUuid,
 } from "../_shared/camera-common.ts";
 
@@ -12,8 +12,8 @@ Deno.serve(async (req) => {
     if ("error" in auth) return jsonResponse(auth.status, { error: auth.error });
 
     const client = adminClient();
-    if (!(await requireGpsAdmin(client, auth.user.id))) {
-      return jsonResponse(403, { error: "GPS administrator access required" });
+    if (!(await requireCameraAdmin(client, auth.user.id))) {
+      return jsonResponse(403, { error: "Active statewide Camera Administrator access required" });
     }
 
     const body = await parseBody(req);
@@ -47,6 +47,16 @@ Deno.serve(async (req) => {
       const { data: operator, error: operatorError } = await client.auth.admin.getUserById(String(body.assigned_user_id));
       if (operatorError || !operator.user) return jsonResponse(422, { error: "Assigned operator account does not exist" });
 
+      const { data: operatorAccess, error: accessError } = await client
+        .from("sdp_user_access")
+        .select("user_id")
+        .eq("user_id", operator.user.id)
+        .eq("role", "camera_operator")
+        .eq("account_status", "active")
+        .maybeSingle();
+      if (accessError) throw new Error("Could not verify camera operator access");
+      if (!operatorAccess) return jsonResponse(422, { error: "Assigned account must have active Camera Operator access" });
+
       const { data, error } = await client
         .from("camera_assignments")
         .insert({
@@ -74,7 +84,7 @@ Deno.serve(async (req) => {
       if (!isUuid(body.assignment_id)) return jsonResponse(422, { error: "assignment_id must be a UUID" });
       const { data: assignment, error: readError } = await client
         .from("camera_assignments")
-        .select("id, camera_device_id, assignment_status")
+        .select("id, camera_device_id, polling_unit_id, assignment_status")
         .eq("id", body.assignment_id)
         .maybeSingle();
       if (readError) throw new Error("Could not load assignment");
@@ -92,7 +102,7 @@ Deno.serve(async (req) => {
         const { data: pu } = await client
           .from("benue_polling_units")
           .select("id")
-          .eq("id", (await client.from("camera_assignments").select("polling_unit_id").eq("id", assignment.id).single()).data?.polling_unit_id)
+          .eq("id", assignment.polling_unit_id)
           .eq("verification_status", "verified")
           .maybeSingle();
         if (!pu) return jsonResponse(409, { error: "Polling unit is no longer verified" });
