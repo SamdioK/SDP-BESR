@@ -97,6 +97,9 @@
     btn.innerHTML = '<span class="ico">♙</span>User access management';
     btn.onclick = manageAccess;
     nav.appendChild(btn);
+
+    // Keep sign-out as the final item after all administrator-only links.
+    installLogoutControl();
   }
 
   const ROLE_WORKSPACES = {
