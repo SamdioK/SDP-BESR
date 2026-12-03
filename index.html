@@ -3352,23 +3352,16 @@ document.querySelectorAll("[data-election]").forEach(btn=>btn.addEventListener("
   const SUPABASE_KEY =
     "sb_publishable_3R6ExeGg6ZTR6gQKKhPDvA_xvlSwme1";
 
-  // Remove the previous persistent Supabase session only.
-  // Do not clear unrelated website storage.
-  try {
-    localStorage.removeItem(
-      "sb-mcbwbcqetrrwxfqfvhkc-auth-token"
-    );
-  } catch (error) {
-    console.warn("Previous authentication storage could not be cleared.");
-  }
-
-  // Never restore a previous login after a page reload.
+  // Keep the authenticated session available across page refreshes
+  // without placing application data or long-lived credentials in localStorage.
+  // sessionStorage is scoped to this browser tab and survives reloads.
   window.sdpSupabase = window.supabase.createClient(
     SUPABASE_URL,
     SUPABASE_KEY,
     {
       auth: {
-        persistSession: false,
+        persistSession: true,
+        storage: window.sessionStorage,
         autoRefreshToken: true,
         detectSessionInUrl: false
       }
