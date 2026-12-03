@@ -1,4 +1,4 @@
-# Benue Arise SDP-BESR
+# Benue Arise SDP ESR
 
 Benue State Election Situation Room for election monitoring, incident response, geographical operations and results management.
 
