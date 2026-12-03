@@ -73,6 +73,9 @@
     button.style.setProperty("font-weight", "800", "important");
     button.setAttribute("aria-label", "Sign out of SDP-BESR");
 
+    // appendChild also moves an existing button to the final position.
+    nav.appendChild(button);
+
     if (button.dataset.logoutBound === "1") return;
     button.dataset.logoutBound = "1";
     button.addEventListener("click", async function () {
@@ -89,7 +92,10 @@
   }
 
   function installAdminNav() {
-    if (document.getElementById("sdpAccessNav")) return;
+    if (document.getElementById("sdpAccessNav")) {
+      installLogoutControl();
+      return;
+    }
     const nav = document.querySelector(".sidebar .nav");
     if (!nav) return;
     const btn = document.createElement("button");
