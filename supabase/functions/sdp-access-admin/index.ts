@@ -155,11 +155,15 @@ Deno.serve(async (req) => {
       });
       if (inviteError || !invited.user) return json({ error: inviteError?.message || "Could not send the account invitation." }, 400);
 
-      const { error: accessError } = await admin.from("sdp_user_access").insert({
+      // The auth.users trigger may already have provisioned a pending
+      // sdp_user_access row for this invited identity. Upsert by user_id
+      // so the administrator's approved role and scope replace that
+      // trigger-created default instead of causing a duplicate-PK failure.
+      const { error: accessError } = await admin.from("sdp_user_access").upsert({
         user_id: invited.user.id, full_name: fullName, email, role,
         account_status: "active", scope_type: scopeType, scope_value: scopeValue,
         approved_by: actorId, approved_at: new Date().toISOString()
-      });
+      }, { onConflict: "user_id" });
       if (accessError) {
         await admin.auth.admin.deleteUser(invited.user.id);
         throw accessError;
