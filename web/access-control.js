@@ -1216,18 +1216,21 @@
           <input id="sdpNewEmail" type="email" placeholder="Official email address" autocomplete="off">
           <select id="sdpNewRole"><option value="situation_room_admin">Situation Room Administrator</option><option value="camera_admin">Camera Administrator</option><option value="camera_operator">Camera Operator</option><option value="lga_coordinator">LGA Coordinator</option><option value="ward_officer">Ward Officer</option><option value="incident_verifier">Incident Verifier</option><option value="evidence_officer">Evidence Officer</option><option value="legal_officer">Legal Officer</option><option value="read_only">Read-only Officer</option></select>
           <select id="sdpNewScope"><option value="state">Statewide</option><option value="lga">LGA</option><option value="ward">Ward</option><option value="polling_unit">Polling Unit</option></select>
-          <div id="sdpNewGeography" style="display:grid;gap:8px;grid-column:1/-1">
-            <div data-new-lga-wrap>
-              <input id="sdpNewLgaSearch" type="search" placeholder="🔎 Search LGA..." autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:5px">
-              <select id="sdpNewLga" style="width:100%"><option value="">Select LGA</option></select>
+          <div id="sdpNewGeography" style="display:flex;flex-direction:column;gap:12px;grid-column:1/-1;width:100%;min-width:0">
+            <div data-new-lga-wrap style="display:flex;flex-direction:column;gap:6px;width:100%">
+              <label for="sdpNewLgaSearch" style="font-weight:600;color:#e7c58a">1. Local Government Area</label>
+              <input id="sdpNewLgaSearch" type="search" placeholder="🔎 Search LGA..." autocomplete="off" style="width:100%;box-sizing:border-box">
+              <select id="sdpNewLga" style="width:100%;box-sizing:border-box"><option value="">Select LGA</option></select>
             </div>
-            <div data-new-ward-wrap>
-              <input id="sdpNewWardSearch" type="search" placeholder="🔎 Search ward..." autocomplete="off" disabled style="width:100%;box-sizing:border-box;margin-bottom:5px">
-              <select id="sdpNewWard" disabled style="width:100%"><option value="">Select ward</option></select>
+            <div data-new-ward-wrap style="display:flex;flex-direction:column;gap:6px;width:100%">
+              <label for="sdpNewWardSearch" style="font-weight:600;color:#e7c58a">2. Electoral Ward</label>
+              <input id="sdpNewWardSearch" type="search" placeholder="🔎 Search ward..." autocomplete="off" disabled style="width:100%;box-sizing:border-box">
+              <select id="sdpNewWard" disabled style="width:100%;box-sizing:border-box"><option value="">Select ward</option></select>
             </div>
-            <div data-new-pu-wrap>
-              <input id="sdpNewPuSearch" type="search" placeholder="🔎 Search polling unit or code..." autocomplete="off" disabled style="width:100%;box-sizing:border-box;margin-bottom:5px">
-              <select id="sdpNewPu" disabled style="width:100%"><option value="">Select polling unit</option></select>
+            <div data-new-pu-wrap style="display:flex;flex-direction:column;gap:6px;width:100%">
+              <label for="sdpNewPuSearch" style="font-weight:600;color:#e7c58a">3. Polling Unit</label>
+              <input id="sdpNewPuSearch" type="search" placeholder="🔎 Search polling unit or code..." autocomplete="off" disabled style="width:100%;box-sizing:border-box">
+              <select id="sdpNewPu" disabled style="width:100%;box-sizing:border-box"><option value="">Select polling unit</option></select>
             </div>
           </div>
         </div>
