@@ -1116,7 +1116,7 @@
       panel.innerHTML = `
         <div style="max-width:1050px;margin:20px auto;background:#103b35;border:1px solid #397065;border-radius:13px;padding:18px">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-            <div><b style="font-size:17px">User access management</b><p style="color:#a6c0b6;font-size:11px">Review requests, assign roles and geographical scope, or suspend accounts.</p></div>
+            <div><b style="font-size:17px">User access management</b><p style="color:#a6c0b6;font-size:11px">Register, assign, suspend, deregister, replace or reinstate officers. Historical activity is retained.</p></div>
             <button id="sdpAccessClose" class="secondary">Close</button>
           </div>
           <div id="sdpAccessRows" style="overflow:auto;margin-top:14px">Loading accounts...</div>
@@ -1202,15 +1202,16 @@
             <select data-ward disabled><option value="">Select ward</option></select>
             <select data-pu disabled><option value="">Select polling unit</option></select>
           </div>
-          <button data-action="approve" class="primary">Approve</button>
-          <button data-action="suspend" class="secondary">Suspend</button>
-          <button data-action="reinstate" class="secondary">Reinstate</button>
+          <button data-action="approve" class="primary">Approve / Update role</button>
+          <button data-action="suspend" class="secondary" ${u.account_status !== "active" ? "hidden" : ""}>Suspend</button>
+          <button data-action="deregister" class="secondary" style="border-color:#b75c51;color:#ffd0c8" ${u.account_status !== "active" ? "hidden" : ""}>Deregister</button>
+          <button data-action="reinstate" class="secondary" ${!["suspended","deregistered"].includes(u.account_status) ? "hidden" : ""}>Reinstate</button>
         </div>
       </article>`).join("")
       : '<div style="padding:12px;color:#b8ccc4">No existing accounts yet.</div>') + `
       <section style="border:1px solid #b27ad0;border-radius:10px;padding:14px;margin:8px 0 16px;background:#172f35">
         <b style="color:#f0c17c">Register an authorised party officer</b>
-        <p style="font-size:10px;color:#b8ccc4">The administrator creates the account, assigns the role and geographical scope, and sends an invitation email. The officer sets their own password.</p>
+        <p style="font-size:10px;color:#b8ccc4">The administrator registers each officer and assigns a role and geographical scope. Officers can be suspended or deregistered and replaced. Former officers can be reinstated without losing their history.</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
           <input id="sdpNewFullName" placeholder="Full name" autocomplete="off">
           <input id="sdpNewEmail" type="email" placeholder="Official email address" autocomplete="off">
@@ -1383,10 +1384,16 @@
             alert("Select the required geography from the verified directory.");
             return;
           }
-          if (action === "suspend" && !window.confirm("Suspend this account?")) return;
+          if (action === "suspend" && !window.confirm("Suspend this account? The officer will lose access until reinstated.")) return;
+          let notes = "";
+          if (action === "deregister") {
+            if (!window.confirm("Deregister this officer? Their access will be disabled, but their identity and historical records will be preserved. You can reinstate the same person later or register a replacement.")) return;
+            notes = window.prompt("Reason for deregistration (optional):", "") || "";
+          }
+          if (action === "reinstate" && !window.confirm("Reinstate this same officer using their existing identity and appointment history?")) return;
           button.disabled = true;
           const result = await client.functions.invoke("sdp-access-admin", {
-            body: { action, user_id: user.user_id, role, scope_type, scope_value, lga_name, ward_code, full_code }
+            body: { action, user_id: user.user_id, role, scope_type, scope_value, lga_name, ward_code, full_code, notes }
           });
           if (result.error || result.data?.error) {
             alert(result.data?.error || result.error.message);
