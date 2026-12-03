@@ -1201,7 +1201,7 @@
           <button data-action="suspend" class="secondary">Suspend</button>
           <button data-action="reinstate" class="secondary">Reinstate</button>
         </div>
-      </article>`).join("");
+      </article>`).join("")
       : '<div style="padding:12px;color:#b8ccc4">No existing accounts yet.</div>') + `
       <section style="border:1px solid #b27ad0;border-radius:10px;padding:14px;margin:8px 0 16px;background:#172f35">
         <b style="color:#f0c17c">Register an authorised party officer</b>
