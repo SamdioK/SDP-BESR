@@ -217,7 +217,7 @@ Deno.serve(async (req) => {
 
     const { data: target, error: targetError } = await admin
       .from("sdp_user_access")
-      .select("role,account_status")
+      .select("role,account_status,scope_type,scope_value")
       .eq("user_id", targetId)
       .maybeSingle();
 
