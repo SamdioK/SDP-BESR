@@ -1216,13 +1216,97 @@
           <input id="sdpNewEmail" type="email" placeholder="Official email address" autocomplete="off">
           <select id="sdpNewRole"><option value="situation_room_admin">Situation Room Administrator</option><option value="camera_admin">Camera Administrator</option><option value="camera_operator">Camera Operator</option><option value="lga_coordinator">LGA Coordinator</option><option value="ward_officer">Ward Officer</option><option value="incident_verifier">Incident Verifier</option><option value="evidence_officer">Evidence Officer</option><option value="legal_officer">Legal Officer</option><option value="read_only">Read-only Officer</option></select>
           <select id="sdpNewScope"><option value="state">Statewide</option><option value="lga">LGA</option><option value="ward">Ward</option><option value="polling_unit">Polling Unit</option></select>
-          <input id="sdpNewLga" placeholder="LGA name (if scoped)">
-          <input id="sdpNewWard" placeholder="Ward code (if scoped)">
-          <input id="sdpNewPu" placeholder="Full polling-unit code (if scoped)">
+          <div id="sdpNewGeography" style="display:grid;gap:8px;grid-column:1/-1">
+            <div data-new-lga-wrap>
+              <input id="sdpNewLgaSearch" type="search" placeholder="🔎 Search LGA..." autocomplete="off" style="width:100%;box-sizing:border-box;margin-bottom:5px">
+              <select id="sdpNewLga" style="width:100%"><option value="">Select LGA</option></select>
+            </div>
+            <div data-new-ward-wrap>
+              <input id="sdpNewWardSearch" type="search" placeholder="🔎 Search ward..." autocomplete="off" disabled style="width:100%;box-sizing:border-box;margin-bottom:5px">
+              <select id="sdpNewWard" disabled style="width:100%"><option value="">Select ward</option></select>
+            </div>
+            <div data-new-pu-wrap>
+              <input id="sdpNewPuSearch" type="search" placeholder="🔎 Search polling unit or code..." autocomplete="off" disabled style="width:100%;box-sizing:border-box;margin-bottom:5px">
+              <select id="sdpNewPu" disabled style="width:100%"><option value="">Select polling unit</option></select>
+            </div>
+          </div>
         </div>
         <button id="sdpCreateOfficer" class="primary" style="margin-top:10px">Create account and send invitation</button>
         <span id="sdpCreateOfficerStatus" style="font-size:10px;color:#b8ccc4"></span>
       </section>`;
+    // Searchable, cascading geography selectors for new officer registration.
+    const newLga = rows.querySelector("#sdpNewLga");
+    const newWard = rows.querySelector("#sdpNewWard");
+    const newPu = rows.querySelector("#sdpNewPu");
+    const newLgaSearch = rows.querySelector("#sdpNewLgaSearch");
+    const newWardSearch = rows.querySelector("#sdpNewWardSearch");
+    const newPuSearch = rows.querySelector("#sdpNewPuSearch");
+    const newScope = rows.querySelector("#sdpNewScope");
+    const lgaWrap = rows.querySelector("[data-new-lga-wrap]");
+    const wardWrap = rows.querySelector("[data-new-ward-wrap]");
+    const puWrap = rows.querySelector("[data-new-pu-wrap]");
+
+    const registrationLgas = [...new Set(geographyRows.map(x => x.lga_name).filter(Boolean))]
+      .sort((a,b) => a.localeCompare(b));
+    const registrationWards = () => {
+      const map = new Map();
+      geographyRows.filter(x => x.lga_name === newLga.value).forEach(x => {
+        if (x.ward_code) map.set(String(x.ward_code), x.ward_name || String(x.ward_code));
+      });
+      return [...map].sort((a,b) => a[1].localeCompare(b[1]));
+    };
+    const registrationUnits = () => geographyRows.filter(x =>
+      x.lga_name === newLga.value && String(x.ward_code) === newWard.value
+    ).sort((a,b) => String(a.pu_name || a.pu_code || a.full_code).localeCompare(String(b.pu_name || b.pu_code || b.full_code)));
+
+    function setSelectOptions(select, entries, placeholder, query = "") {
+      const selected = select.value;
+      const filtered = entries.filter(entry => entry.label.toLowerCase().includes(query.trim().toLowerCase()));
+      select.innerHTML = '<option value="">' + escapeHtml(placeholder) + '</option>' +
+        filtered.map(entry => '<option value="' + escapeHtml(entry.value) + '">' + escapeHtml(entry.label) + '</option>').join("");
+      if (filtered.some(entry => entry.value === selected)) select.value = selected;
+    }
+    function refreshNewLgas() {
+      setSelectOptions(newLga, registrationLgas.map(x => ({value:x,label:x})), "Select LGA", newLgaSearch.value);
+    }
+    function refreshNewWards() {
+      setSelectOptions(newWard, registrationWards().map(([code,name]) => ({value:code,label:name + " (" + code + ")"})), "Select ward", newWardSearch.value);
+    }
+    function refreshNewUnits() {
+      setSelectOptions(newPu, registrationUnits().map(x => ({value:x.full_code,label:(x.pu_name || x.pu_code || x.full_code) + " — " + x.full_code})), "Select polling unit", newPuSearch.value);
+    }
+    function resetNewWardAndUnit() {
+      newWard.value = ""; newWardSearch.value = ""; newWardSearch.disabled = !newLga.value;
+      newPu.value = ""; newPuSearch.value = ""; newPuSearch.disabled = true;
+      newPu.disabled = true; refreshNewWards(); refreshNewUnits();
+      newWard.disabled = !newLga.value;
+    }
+    function updateNewScopeVisibility() {
+      const scope = newScope.value;
+      lgaWrap.hidden = scope === "state";
+      wardWrap.hidden = !["ward","polling_unit"].includes(scope);
+      puWrap.hidden = scope !== "polling_unit";
+      if (scope === "state") {
+        newLga.value = ""; newWard.value = ""; newPu.value = "";
+      }
+    }
+    refreshNewLgas();
+    newLgaSearch.addEventListener("input", refreshNewLgas);
+    newWardSearch.addEventListener("input", refreshNewWards);
+    newPuSearch.addEventListener("input", refreshNewUnits);
+    newLga.addEventListener("change", () => { resetNewWardAndUnit(); });
+    newWard.addEventListener("change", () => {
+      newPu.value = ""; newPuSearch.value = "";
+      newPuSearch.disabled = !newWard.value; newPu.disabled = !newWard.value;
+      refreshNewUnits();
+    });
+    newScope.addEventListener("change", updateNewScopeVisibility);
+    updateNewScopeVisibility();
+    if (geographyLoadError || !geographyRows.length) {
+      rows.querySelector("#sdpCreateOfficer").disabled = true;
+      rows.querySelector("#sdpCreateOfficerStatus").textContent = "The verified geographical directory could not be loaded. Refresh and try again.";
+    }
+
     rows.querySelector("#sdpCreateOfficer").onclick = async () => {
       const value = id => rows.querySelector("#"+id).value.trim();
       const payload = {action:"create",full_name:value("sdpNewFullName"),email:value("sdpNewEmail"),role:value("sdpNewRole"),scope_type:value("sdpNewScope"),lga_name:value("sdpNewLga"),ward_code:value("sdpNewWard"),full_code:value("sdpNewPu")};
