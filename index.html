@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#092b29">
-<title>Benue Arise SDP-BESR | Benue State Election Situation Room</title>
-<meta name="description" content="Benue Arise SDP-BESR — Benue State Election Situation Room, Election Monitoring, Incident Response and Results Management System.">
+<title>Benue Arise SDP ESR | Election Situation Room</title>
+<meta name="description" content="Benue Arise SDP ESR — Election Situation Room, Election Monitoring, Incident Response and Results Management System.">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
 <style>
 :root{--bg:#092b29;--bg2:#0d3733;--panel:#103c38;--panel2:#164943;--line:#28635b;--text:#f3f7f3;--muted:#a6c0b6;--purple:#7136a5;--purple2:#9a54c8;--orange:#ed8735;--gold:#e5bd68;--green:#28a66b;--red:#ed5a55;--shadow:0 16px 42px #001b1944}
@@ -831,7 +831,7 @@ body.sidebar-collapsed .content {
 <div id="sdpAuthGate">
   <div class="sdp-auth-card">
     <img src="assets/sdp-logo.jpg" alt="SDP Logo" width="65">
-    <h2>Benue Arise SDP-BESR Secure Access</h2>
+    <h2>Benue Arise SDP ESR Secure Access</h2>
     <p>Sign in with an approved account or submit an access request.</p>
 
     <div id="sdpLoginPanel">
@@ -878,7 +878,7 @@ body.sidebar-collapsed .content {
 
 <div class="app" id="sdpProtectedApp" style="visibility:hidden">
 <aside class="sidebar" id="sidebar">
- <div class="brand"><img class="brand-logo" src="assets/sdp-logo.jpg" alt="Social Democratic Party — Progress logo"><div><b>Benue Arise SDP-BESR</b><small>Benue State Election Situation Room</small></div></div>
+ <div class="brand"><img class="brand-logo" src="assets/sdp-logo.jpg" alt="Social Democratic Party — Progress logo"><div><b>Benue Arise SDP ESR</b><small>Election Situation Room</small></div></div>
  <div class="workspace"><small>Operating workspace</small><strong>Benue State Command Centre</strong></div>
  <div class="nav-label">Situation room</div>
  <nav class="nav">
@@ -894,7 +894,7 @@ body.sidebar-collapsed .content {
   <button data-page="audit"><span class="ico">≡</span>Audit & activity logs</button>
   <button data-page="administration"><span class="ico">⚙</span>Administration</button>
  </nav>
- <div class="side-bottom"><b>Benue Arise SDP-BESR</b>Election Monitoring · Incident Response<br>Results Management System<br>Interface preview · v0.2.6</div>
+ <div class="side-bottom"><b>Benue Arise SDP ESR</b>Election Monitoring · Incident Response<br>Results Management System<br>Interface preview · v0.2.6</div>
 </aside>
 <main class="main">
 <header class="topbar">
@@ -909,7 +909,7 @@ body.sidebar-collapsed .content {
  <div class="welcome"><div><div class="eyebrow">Election operations overview</div><h1>Benue State Situation Room</h1><div class="subtitle">A unified operational picture of field activity, polling-unit coverage, incident response and election information.</div></div><div class="date" id="date"></div></div>
  <div class="notice">ⓘ <div><b>Preview environment — no live election data connected</b>All operational figures remain blank until authenticated field submissions and verified records are connected. No illustrative statistics are presented as actual election data.</div></div>
  <div class="live-intel-grid">
-  <section class="flip-card" aria-live="polite"><div class="flip-kicker">SITUATION ROOM · LIVE BRIEFING</div><div class="flip-message" id="welcomeFlip">Welcome to Benue Arise SDP-BESR, the Benue State Election Situation Room.</div><div class="flip-foot" id="welcomeFlipFoot">Operational messages rotate automatically · Preview mode</div></section>
+  <section class="flip-card" aria-live="polite"><div class="flip-kicker">SITUATION ROOM · LIVE BRIEFING</div><div class="flip-message" id="welcomeFlip">Welcome to Benue Arise SDP ESR, the Election Situation Room.</div><div class="flip-foot" id="welcomeFlipFoot">Operational messages rotate automatically · Preview mode</div></section>
   <section class="panel"><div class="panel-head"><div><div class="panel-title">NIGERIA STANDARD TIME</div><div class="panel-sub">Live system clock · West Africa Time</div></div><span class="live-pill">LIVE CLOCK</span></div><div class="live-clock" id="liveClock">--:--:--</div><div class="live-date" id="liveDate">Loading current date…</div></section>
   <section class="panel"><div class="panel-head"><div><div class="panel-title">ELECTION NEWS & UPDATES</div><div class="panel-sub">Source-attributed information feed</div></div></div><div class="feed-list" id="newsFeed"><div class="feed-item"><b>News feed awaiting connection</b><span>Verified news sources and publication timestamps will appear here after feed integration.</span></div></div></section>
  </div>
@@ -1097,7 +1097,7 @@ body.sidebar-collapsed .content {
  </div>
 
  <div class="em-footnote">
-  Election records are stored in the Benue Arise SDP-BESR database.
+  Election records are stored in the Benue Arise SDP ESR database.
   Draft records are not treated as approved or official.
  </div>
 </section>
@@ -1251,7 +1251,7 @@ body.sidebar-collapsed .content {
     </div>
   </div>
 </section>
-<div class="footer">Benue Arise SDP-BESR · Social Democratic Party, Benue State · Election Monitoring, Incident Response and Results Management System · Interface v0.2.5</div>
+<div class="footer">Benue Arise SDP ESR · Social Democratic Party, Benue State · Election Monitoring, Incident Response and Results Management System · Interface v0.2.5</div>
 </div></main></div>
 <div class="modal-backdrop" id="incidentModal"><div class="modal"><div class="modal-head"><b>New incident report · Preview only</b><button class="icon-btn" id="closeModal">✕</button></div><form id="incidentForm"><div class="modal-body"><div class="notice">This preview form does not save or transmit incident data. Secure reporting and evidence handling will be connected later.</div><div class="form-grid"><div class="field"><label>Incident category</label><select required><option value="">Select category</option><option>Electoral violence or threat</option><option>Ballot or material snatching</option><option>Alleged result-sheet alteration</option><option>Alleged vote buying</option><option>Voter intimidation</option><option>BVAS malfunction</option><option>Late officials or materials</option><option>Voter exclusion</option><option>Disinformation</option><option>Other</option></select></div><div class="field"><label>Severity</label><select required><option value="">Select severity</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select></div><div class="field"><label>Local government area</label><select id="incidentLga" required><option value="">Select LGA</option></select></div><div class="field"><label>Ward (provisional)</label><input placeholder="Ward name or code"></div><div class="field full"><label>Polling unit / specific location</label><input placeholder="Enter location details"></div><div class="field full"><label>Incident description</label><textarea required placeholder="Distinguish direct observation from information received from others."></textarea></div></div></div><div class="modal-foot"><button type="button" class="secondary" id="cancelModal">Cancel</button><button class="primary">Preview report</button></div></form></div></div>
 <div class="toast" id="toast"></div>
@@ -1265,7 +1265,7 @@ function lgaItems(){return LGAS.map(n=>`<button class="lga-chip" data-lga="${n}"
 document.getElementById("lgaList").innerHTML=lgaItems();document.getElementById("allLgas").innerHTML=lgaItems();document.getElementById("incidentLga").innerHTML='<option value="">Select LGA</option>'+LGAS.map(n=>`<option>${n}</option>`).join("");
 function updateNigeriaClock(){const now=new Date();const fmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false});const dateFmt=new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",weekday:"long",day:"2-digit",month:"long",year:"numeric"});document.getElementById("liveClock").textContent=fmt.format(now);document.getElementById("liveDate").textContent=dateFmt.format(now);document.getElementById("date").textContent=dateFmt.format(now)}
 updateNigeriaClock();setInterval(updateNigeriaClock,1000);
-const welcomeMessages=["Welcome to Benue Arise SDP-BESR, the Benue State Election Situation Room.","Every field report matters. Submit accurate information with its location and time.","Verify information before escalation or publication.","Protect the identity and safety of sources, voters and affected persons.","Distinguish party-agent submissions from verified records and official INEC declarations."];let welcomeIndex=0;setInterval(()=>{welcomeIndex=(welcomeIndex+1)%welcomeMessages.length;const el=document.getElementById("welcomeFlip");el.style.opacity="0";setTimeout(()=>{el.textContent=welcomeMessages[welcomeIndex];el.style.opacity="1"},250)},6500);
+const welcomeMessages=["Welcome to Benue Arise SDP ESR, the Election Situation Room.","Every field report matters. Submit accurate information with its location and time.","Verify information before escalation or publication.","Protect the identity and safety of sources, voters and affected persons.","Distinguish party-agent submissions from verified records and official INEC declarations."];let welcomeIndex=0;setInterval(()=>{welcomeIndex=(welcomeIndex+1)%welcomeMessages.length;const el=document.getElementById("welcomeFlip");el.style.opacity="0";setTimeout(()=>{el.textContent=welcomeMessages[welcomeIndex];el.style.opacity="1"},250)},6500);
 const electionSchedule={governorship:"2027-02-06T00:00:00+01:00",assembly:"2027-02-06T00:00:00+01:00",senate:"2027-01-16T00:00:00+01:00",reps:"2027-01-16T00:00:00+01:00"};const electionNames={governorship:"Governorship",assembly:"State House of Assembly",senate:"Senate",reps:"Federal House of Representatives"};
 function renderCountdowns(){const root=document.getElementById("countdownGrid");root.innerHTML=Object.entries(electionNames).map(([key,name])=>{const target=electionSchedule[key];if(!target)return `<article class="countdown-card"><small>${name.toUpperCase()}</small><div class="countdown-units"><div><b>—</b><em>DAYS</em></div><div><b>—</b><em>HOURS</em></div><div><b>—</b><em>MINS</em></div><div><b>—</b><em>SECS</em></div></div><div class="countdown-status">Election date not configured</div></article>`;const diff=Math.max(0,new Date(target).getTime()-Date.now());const days=Math.floor(diff/86400000),hours=Math.floor(diff%86400000/3600000),mins=Math.floor(diff%3600000/60000),secs=Math.floor(diff%60000/1000);return `<article class="countdown-card"><small>${name.toUpperCase()}</small><div class="countdown-units"><div><b>${days}</b><em>DAYS</em></div><div><b>${String(hours).padStart(2,"0")}</b><em>HOURS</em></div><div><b>${String(mins).padStart(2,"0")}</b><em>MINS</em></div><div><b>${String(secs).padStart(2,"0")}</b><em>SECS</em></div></div><div class="countdown-status">${diff===0?"Scheduled time reached":"Polling day begins: "+new Intl.DateTimeFormat("en-GB",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}).format(new Date(target))}</div></article>`}).join("")}renderCountdowns();setInterval(renderCountdowns,1000);
 function showPage(name){document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id==="view-"+name));document.querySelectorAll("[data-page]").forEach(b=>b.classList.toggle("active",b.dataset.page===name));document.getElementById("topTitle").textContent=TITLES[name]||"Command Centre";document.getElementById("sidebar").classList.remove("open");if(name==="geography")setTimeout(()=>{if(mapLarge)mapLarge.invalidateSize()},150);if(name==="overview")setTimeout(()=>{if(mapSmall)mapSmall.invalidateSize()},150);window.scrollTo({top:0,behavior:"smooth"})}
