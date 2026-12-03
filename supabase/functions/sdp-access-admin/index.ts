@@ -151,9 +151,28 @@ Deno.serve(async (req) => {
       }
 
       const appUrl = "https://samdiok.github.io/SDP-BESR/";
+      const issuedAt = new Date();
+      const issuedParts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Africa/Lagos",
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      }).formatToParts(issuedAt).reduce((parts, part) => {
+        parts[part.type] = part.value;
+        return parts;
+      }, {} as Record<string, string>);
+      const invitationIssuedAt = `${issuedParts.weekday} ${issuedParts.month} ${issuedParts.day}, ${issuedParts.year} | ${issuedParts.hour}:${issuedParts.minute} ${issuedParts.dayPeriod} WAT`;
       const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
         redirectTo: appUrl,
-        data: { full_name: fullName, sdp_besr_admin_registered: true }
+        data: {
+          full_name: fullName,
+          invitation_issued_at: invitationIssuedAt,
+          sdp_besr_admin_registered: true
+        }
       });
       if (inviteError || !invited.user) return json({ error: inviteError?.message || "Could not send the account invitation." }, 400);
 
