@@ -51,21 +51,30 @@
 
   function installLogoutControl() {
     const nav = document.querySelector(".sidebar .nav");
-    if (!nav || document.getElementById("sdpLogoutBtn")) return;
+    if (!nav) return;
 
-    const button = document.createElement("button");
-    button.id = "sdpLogoutBtn";
-    button.type = "button";
-    button.innerHTML = '<span class="ico">↪</span>Log out';
+    let button = document.getElementById("sdpLogoutBtn");
+    if (!button) {
+      button = document.createElement("button");
+      button.id = "sdpLogoutBtn";
+      button.type = "button";
+      button.innerHTML = '<span class="ico">↪</span>Log out';
+      nav.appendChild(button);
+    }
+
+    button.style.setProperty("display", "flex", "important");
+    button.style.setProperty("visibility", "visible", "important");
+    button.style.setProperty("opacity", "1", "important");
+    button.style.setProperty("width", "100%", "important");
+    button.style.setProperty("margin-top", "10px", "important");
+    button.style.setProperty("border", "1px solid #a94743", "important");
+    button.style.setProperty("background", "#642b2b", "important");
+    button.style.setProperty("color", "#fff", "important");
+    button.style.setProperty("font-weight", "800", "important");
     button.setAttribute("aria-label", "Sign out of SDP-BESR");
-    button.style.cssText = [
-      "margin-top:10px",
-      "border:1px solid #a94743",
-      "background:#642b2b",
-      "color:#fff",
-      "font-weight:800"
-    ].join(";");
 
+    if (button.dataset.logoutBound === "1") return;
+    button.dataset.logoutBound = "1";
     button.addEventListener("click", async function () {
       if (!window.confirm("Are you sure you want to sign out of SDP-BESR?")) return;
       button.disabled = true;
@@ -77,8 +86,6 @@
         say("Sign out failed: " + error.message, "#ffaaa4");
       }
     });
-
-    nav.appendChild(button);
   }
 
   function installAdminNav() {
