@@ -114,6 +114,71 @@ Deno.serve(async (req) => {
 
     const action = String(body.action || "");
 
+    // ADMIN-LED REGISTRATION: create identity, assign role/scope and email invitation.
+    if (action === "create") {
+      const fullName = String(body.full_name || "").trim();
+      const email = String(body.email || "").trim().toLowerCase();
+      const role = String(body.role || "");
+      const scopeType = String(body.scope_type || "state");
+      const lgaName = String(body.lga_name || "").trim();
+      const wardCode = String(body.ward_code || "").trim();
+      const fullCode = String(body.full_code || "").trim();
+
+      if (fullName.length < 2 || fullName.length > 120) return json({ error: "Enter a full name (2–120 characters)." }, 400);
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
+      if (!allowedRoles.includes(role)) return json({ error: "Select a permitted operational role." }, 400);
+      if (!allowedScopes.includes(scopeType)) return json({ error: "Invalid access scope." }, 400);
+
+      let scopeValue: string | null = null;
+      if (scopeType === "lga") {
+        if (!lgaName) return json({ error: "Select an LGA." }, 400);
+        const { data, error } = await admin.from("benue_polling_units").select("lga_name").eq("verification_status", "verified").eq("lga_name", lgaName).limit(1);
+        if (error) throw error;
+        if (!data?.length) return json({ error: "Selected LGA is not in the verified directory." }, 400);
+        scopeValue = lgaName;
+      } else if (scopeType === "ward") {
+        if (!lgaName || !wardCode) return json({ error: "Select an LGA and ward." }, 400);
+        const { data, error } = await admin.from("benue_polling_units").select("lga_name,ward_code").eq("verification_status", "verified").eq("lga_name", lgaName).eq("ward_code", wardCode).limit(1);
+        if (error) throw error;
+        if (!data?.length) return json({ error: "Selected ward does not match the verified directory." }, 400);
+        scopeValue = `${lgaName}|${wardCode}`;
+      } else if (scopeType === "polling_unit") {
+        if (!lgaName || !wardCode || !fullCode) return json({ error: "Select an LGA, ward and polling unit." }, 400);
+        const { data, error } = await admin.from("benue_polling_units").select("full_code").eq("verification_status", "verified").eq("lga_name", lgaName).eq("ward_code", wardCode).eq("full_code", fullCode).limit(1);
+        if (error) throw error;
+        if (!data?.length) return json({ error: "Selected polling unit does not match the verified directory." }, 400);
+        scopeValue = fullCode;
+      }
+
+      const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+        data: { full_name: fullName, sdp_besr_admin_registered: true }
+      });
+      if (inviteError || !invited.user) return json({ error: inviteError?.message || "Could not send the account invitation." }, 400);
+
+      const { error: accessError } = await admin.from("sdp_user_access").insert({
+        user_id: invited.user.id, full_name: fullName, email, role,
+        account_status: "active", scope_type: scopeType, scope_value: scopeValue,
+        approved_by: actorId, approved_at: new Date().toISOString()
+      });
+      if (accessError) {
+        await admin.auth.admin.deleteUser(invited.user.id);
+        throw accessError;
+      }
+
+      const { error: auditError } = await admin.from("sdp_access_audit").insert({
+        actor_user_id: actorId, target_user_id: invited.user.id, action: "approved",
+        new_role: role, new_status: "active", scope_type: scopeType, scope_value: scopeValue,
+        notes: "Account created and invitation sent by platform administrator."
+      });
+      if (auditError) {
+        await admin.from("sdp_user_access").delete().eq("user_id", invited.user.id);
+        await admin.auth.admin.deleteUser(invited.user.id);
+        throw auditError;
+      }
+
+      return json({ success: true, user_id: invited.user.id, message: "Account registered. An invitation email has been sent so the user can set their password." }, 201);
+    }
+
     // LIST USERS
     if (action === "list") {
       const { data, error } = await admin
