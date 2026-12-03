@@ -1124,7 +1124,7 @@
     const { data, error } = await client.functions.invoke("sdp-access-admin", { body: { action: "list" } });
     if (error || data?.error) { rows.textContent = data?.error || error.message; return; }
     const users = data.users || [];
-    if (!users.length) { rows.textContent = "No account requests found."; return; }
+
 
     // Load the complete verified Benue geographical directory.
     // Supabase returns a limited number of rows per request,
@@ -1183,7 +1183,7 @@
       );
     }
 
-    rows.innerHTML = users.map(u => `
+    rows.innerHTML = (users.length ? users.map(u => `
       <article style="border:1px solid #32665b;border-radius:9px;padding:12px;margin:8px 0;background:#0c302c">
         <b>${escapeHtml(u.full_name || "Name not supplied")}</b>
         <div style="font-size:10px;color:#a6c0b6;margin:4px 0 9px">${escapeHtml(u.email || "")} · ${escapeHtml(u.account_status)} · ${escapeHtml(u.role || "No role")}</div>
@@ -1202,6 +1202,34 @@
           <button data-action="reinstate" class="secondary">Reinstate</button>
         </div>
       </article>`).join("");
+      : '<div style="padding:12px;color:#b8ccc4">No existing accounts yet.</div>') + `
+      <section style="border:1px solid #b27ad0;border-radius:10px;padding:14px;margin:8px 0 16px;background:#172f35">
+        <b style="color:#f0c17c">Register an authorised party officer</b>
+        <p style="font-size:10px;color:#b8ccc4">The administrator creates the account, assigns the role and geographical scope, and sends an invitation email. The officer sets their own password.</p>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
+          <input id="sdpNewFullName" placeholder="Full name" autocomplete="off">
+          <input id="sdpNewEmail" type="email" placeholder="Official email address" autocomplete="off">
+          <select id="sdpNewRole"><option value="situation_room_admin">Situation Room Administrator</option><option value="camera_admin">Camera Administrator</option><option value="camera_operator">Camera Operator</option><option value="lga_coordinator">LGA Coordinator</option><option value="ward_officer">Ward Officer</option><option value="incident_verifier">Incident Verifier</option><option value="evidence_officer">Evidence Officer</option><option value="legal_officer">Legal Officer</option><option value="read_only">Read-only Officer</option></select>
+          <select id="sdpNewScope"><option value="state">Statewide</option><option value="lga">LGA</option><option value="ward">Ward</option><option value="polling_unit">Polling Unit</option></select>
+          <input id="sdpNewLga" placeholder="LGA name (if scoped)">
+          <input id="sdpNewWard" placeholder="Ward code (if scoped)">
+          <input id="sdpNewPu" placeholder="Full polling-unit code (if scoped)">
+        </div>
+        <button id="sdpCreateOfficer" class="primary" style="margin-top:10px">Create account and send invitation</button>
+        <span id="sdpCreateOfficerStatus" style="font-size:10px;color:#b8ccc4"></span>
+      </section>`;
+    rows.querySelector("#sdpCreateOfficer").onclick = async () => {
+      const value = id => rows.querySelector("#"+id).value.trim();
+      const payload = {action:"create",full_name:value("sdpNewFullName"),email:value("sdpNewEmail"),role:value("sdpNewRole"),scope_type:value("sdpNewScope"),lga_name:value("sdpNewLga"),ward_code:value("sdpNewWard"),full_code:value("sdpNewPu")};
+      const status = rows.querySelector("#sdpCreateOfficerStatus");
+      const button = rows.querySelector("#sdpCreateOfficer");
+      if (!payload.full_name || !payload.email) { status.textContent="Enter the officer's full name and email."; return; }
+      button.disabled=true; status.textContent="Creating account and sending invitation...";
+      const result=await client.functions.invoke("sdp-access-admin",{body:payload});
+      if (result.error || result.data?.error) { status.textContent=result.data?.error || result.error.message; button.disabled=false; return; }
+      status.textContent=result.data?.message || "Account created.";
+      await manageAccess();
+    };
 
     rows.querySelectorAll("article").forEach((card, index) => {
       const user = users[index];
