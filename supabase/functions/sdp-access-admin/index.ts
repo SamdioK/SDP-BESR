@@ -150,7 +150,9 @@ Deno.serve(async (req) => {
         scopeValue = fullCode;
       }
 
+      const appUrl = "https://samdiok.github.io/SDP-BESR/";
       const { data: invited, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+        redirectTo: appUrl,
         data: { full_name: fullName, sdp_besr_admin_registered: true }
       });
       if (inviteError || !invited.user) return json({ error: inviteError?.message || "Could not send the account invitation." }, 400);
