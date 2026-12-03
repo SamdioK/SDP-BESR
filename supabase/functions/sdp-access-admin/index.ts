@@ -194,7 +194,7 @@ Deno.serve(async (req) => {
     }
 
     // VALIDATE ACTION
-    if (!["approve", "suspend", "reinstate"].includes(action)) {
+    if (!["approve", "suspend", "reinstate", "deregister"].includes(action)) {
       return json({ error: "Unsupported action." }, 400);
     }
 
@@ -393,7 +393,16 @@ Deno.serve(async (req) => {
 
     // SUSPEND OR REINSTATE
     const nextStatus =
-      action === "suspend" ? "suspended" : "active";
+      action === "suspend" ? "suspended" : action === "deregister" ? "deregistered" : "active";
+
+    if (action === "deregister" && target.account_status !== "active") {
+      return json({ error: "Only an active officer can be deregistered." }, 400);
+    }
+    if (action === "reinstate" && !["suspended", "deregistered"].includes(target.account_status)) {
+      return json({ error: "Only a suspended or deregistered officer can be reinstated." }, 400);
+    }
+
+    const reason = String(body.notes || "").trim().slice(0, 1000);
 
     const { error: updateError } = await admin
       .from("sdp_user_access")
@@ -417,11 +426,14 @@ Deno.serve(async (req) => {
         actor_user_id: actorId,
         target_user_id: targetId,
         action:
-          action === "suspend" ? "suspended" : "reinstated",
+          action === "suspend" ? "suspended" : action === "deregister" ? "deregistered" : "reinstated",
         old_role: target.role,
         new_role: target.role,
         old_status: target.account_status,
         new_status: nextStatus,
+        scope_type: target.scope_type,
+        scope_value: target.scope_value,
+        notes: reason || (action === "deregister" ? "Officer appointment deregistered by platform administrator; historical records retained." : action === "reinstate" ? "Former officer reinstated by platform administrator." : "Account suspended by platform administrator.")
       });
 
     if (auditError) throw auditError;
@@ -431,7 +443,9 @@ Deno.serve(async (req) => {
       message:
         action === "suspend"
           ? "Account suspended."
-          : "Account reinstated.",
+          : action === "deregister"
+            ? "Officer deregistered. Access is disabled and historical records are retained. The same person can be reinstated later."
+            : "Officer reinstated. Previous identity and historical records are preserved.",
     });
 
   } catch (error) {
