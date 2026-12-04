@@ -326,13 +326,13 @@ Deno.serve(async (req) => {
         new_role: target.role,
         old_status: target.account_status,
         new_status: target.account_status,
-        notes: `Invitation email resent to ${target.email} at ${invitationIssuedAt}.`
+        notes: `Activation link resent to ${target.email} at ${invitationIssuedAt}.`
       });
       if (auditError) throw auditError;
 
       return json({
         success: true,
-        message: `A new invitation email has been sent to ${target.email}.`,
+        message: `A fresh activation email has been sent to ${target.email}.`,
         invitation_issued_at: invitationIssuedAt
       });
     }
