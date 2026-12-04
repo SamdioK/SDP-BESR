@@ -176,6 +176,21 @@ Deno.serve(async (req) => {
       });
       if (inviteError || !invited.user) return json({ error: inviteError?.message || "Could not send the account invitation." }, 400);
 
+      // Explicitly persist the invitation metadata after Auth creates the identity.
+      // This keeps the email template and access register on the same name and WAT timestamp.
+      const { error: metadataError } = await admin.auth.admin.updateUserById(invited.user.id, {
+        user_metadata: {
+          ...(invited.user.user_metadata || {}),
+          full_name: fullName,
+          invitation_issued_at: invitationIssuedAt,
+          sdp_besr_admin_registered: true
+        }
+      });
+      if (metadataError) {
+        await admin.auth.admin.deleteUser(invited.user.id);
+        return json({ error: `Invitation metadata could not be saved: ${metadataError.message}` }, 500);
+      }
+
       // The auth.users trigger may already have provisioned a pending
       // sdp_user_access row for this invited identity. Upsert by user_id
       // so the administrator's approved role and scope replace that
