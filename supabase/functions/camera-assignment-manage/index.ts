@@ -6,7 +6,8 @@ const authenticate=async(req:Request)=>{const m=(req.headers.get("Authorization"
 const requireCameraAdmin=async(db:ReturnType<typeof adminClient>,id:string)=>{const {data:gps,error:ge}=await db.from("gps_platform_admins").select("user_id").eq("user_id",id).maybeSingle();if(ge)throw ge;if(gps)return true;const {data,error}=await db.from("sdp_user_access").select("user_id").eq("user_id",id).eq("role","camera_admin").eq("account_status","active").eq("scope_type","state").maybeSingle();if(error)throw error;return !!data;};
 const isUuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 const parseBody=async(req:Request)=>{try{const b=await req.json();if(!b||typeof b!=="object"||Array.isArray(b))throw 0;return b as Record<string,unknown>;}catch{throw new Error("Invalid JSON request body");}};
-\nDeno.serve(async (req) => {
+
+Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" });
 
