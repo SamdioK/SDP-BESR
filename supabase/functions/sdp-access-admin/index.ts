@@ -342,6 +342,40 @@ Deno.serve(async (req) => {
       });
     }
 
+    // SEND PASSWORD-SETUP LINK: for an already confirmed active officer,
+    // use Supabase's recovery flow. The portal treats type=recovery as password setup.
+    if (action === "resend_password_setup") {
+      const targetId = String(body.user_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) {
+        return json({ error: "A valid user_id is required." }, 400);
+      }
+      const { data: target, error: targetError } = await admin
+        .from("sdp_user_access")
+        .select("user_id,full_name,email,role,account_status")
+        .eq("user_id", targetId)
+        .maybeSingle();
+      if (targetError) throw targetError;
+      if (!target) return json({ error: "Officer account not found." }, 404);
+      if (target.account_status !== "active") return json({ error: "Only active officers can receive a password setup link." }, 400);
+      const { data: authResult, error: authError } = await admin.auth.admin.getUserById(targetId);
+      if (authError || !authResult?.user) return json({ error: authError?.message || "Authentication account not found." }, 404);
+      const authUser = authResult.user;
+      if (!authUser.confirmed_at && !authUser.email_confirmed_at) {
+        return json({ error: "This officer has not accepted the original invitation. Use Resend activation link instead." }, 409);
+      }
+      const { error: resetError } = await userClient.auth.resetPasswordForEmail(target.email, {
+        redirectTo: "https://samdiok.github.io/SDP-BESR/"
+      });
+      if (resetError) return json({ error: resetError.message }, 400);
+      const { error: auditError } = await admin.from("sdp_access_audit").insert({
+        actor_user_id: actorId, target_user_id: targetId, action: "password_setup_link_sent",
+        old_role: target.role, new_role: target.role, old_status: target.account_status,
+        new_status: target.account_status, notes: `Password setup/recovery link sent to ${target.email}.`
+      });
+      if (auditError) throw auditError;
+      return json({ success: true, message: `A password setup link has been sent to ${target.email}. Ask the officer to check Inbox and Spam.` });
+    }
+
     // VALIDATE ACTION
     if (!["approve", "suspend", "reinstate", "deregister"].includes(action)) {
       return json({ error: "Unsupported action." }, 400);
