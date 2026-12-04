@@ -266,7 +266,89 @@
   }
 
   // Load the server-authorised operational overview.
+  async function loadCameraDashboard() {
+    const root = document.getElementById("sdpOverviewLive");
+    if (!root) return;
+    root.innerHTML = '<div style="padding:18px;background:#092d28;border-radius:9px;color:#c4d8ce">Loading camera network...</div>';
+    const { data, error } = await window.sdpSupabase.functions.invoke("camera-dashboard-summary", { body: {} });
+    if (error || data?.error) {
+      root.innerHTML = '<div style="padding:15px;border:1px solid #b75c51;border-radius:9px;background:#3b2526;color:#ffd0c8"><b>Camera dashboard could not load</b><p style="font-size:10px">' +
+        escapeHtml(data?.error || error?.message || "Request failed") +
+        '</p><button id="sdpCameraRefresh" class="secondary">Retry</button></div>';
+      document.getElementById("sdpCameraRefresh")?.addEventListener("click", loadCameraDashboard);
+      return;
+    }
+    const counts = data.counts || {};
+    const canApprove = data.scope?.role === "camera_admin" || data.scope?.role === "gps_admin";
+    const fmt = n => Number(n || 0).toLocaleString("en-GB");
+    const cards = [
+      ["REGISTERED DEVICES",counts.total_devices],["PENDING APPROVAL",counts.pending_devices],
+      ["APPROVED DEVICES",counts.approved_devices],["ONLINE",counts.online_devices],
+      ["OFFLINE / ERROR",counts.offline_devices],["ACTIVE ASSIGNMENTS",counts.active_assignments],
+      ["PENDING ASSIGNMENTS",counts.pending_assignments],["ACTIVE OPERATORS",counts.operators]
+    ];
+    const deviceRows = (data.devices || []).map(d => '<tr><td><b>'+escapeHtml(d.device_code)+'</b><br>'+escapeHtml(d.device_name)+'</td><td>'+escapeHtml(d.device_type)+'</td><td>'+escapeHtml(d.connection_method)+'</td><td>'+escapeHtml(d.device_status)+'</td><td>'+escapeHtml(d.last_connection_status || "never_connected")+'</td><td>'+(canApprove && d.device_status === "pending" ? '<button data-cam-action="approve" data-cam-id="'+escapeHtml(d.id)+'" class="secondary">Approve</button>' : '—')+'</td></tr>').join("");
+    const assignmentRows = (data.assignments || []).map(a => '<tr><td>'+escapeHtml(a.polling_unit_code || "—")+'</td><td>'+escapeHtml(a.polling_unit_name || "—")+'</td><td>'+escapeHtml(a.ward_name || "—")+'</td><td>'+escapeHtml(a.lga_name || "—")+'</td><td>'+escapeHtml(a.assignment_status)+'</td></tr>').join("");
+    root.innerHTML = `
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+        <div><b style="font-size:11px;color:#f0c17c">CAMERA NETWORK CONTROL</b>
+          <div style="font-size:9px;color:#a9c7b8;margin-top:4px">Authorised scope: ${escapeHtml(data.scope?.scope_value || "Benue State (Statewide)")} · ${escapeHtml(data.scope?.role || "")}</div>
+        </div>
+        <button id="sdpCameraRefresh" class="secondary">↻ Refresh</button>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">
+        ${cards.map(([label,value])=>'<div style="padding:13px;background:#092d28;border:1px solid #456b60;border-radius:9px"><div style="font-size:8px;color:#a9c7b8">'+label+'</div><div style="font-size:25px;font-weight:800;color:#fff;margin-top:6px">'+fmt(value)+'</div></div>').join("")}
+      </div>
+      <section style="margin-top:17px;padding:14px;background:#123a33;border:1px solid #456b60;border-radius:10px">
+        <b style="font-size:11px;color:#f0c17c">REGISTER A CAMERA DEVICE</b>
+        <div style="display:grid;gap:9px;margin-top:10px">
+          <input id="sdpCamName" placeholder="Device name / asset label" maxlength="100" style="padding:11px;border:1px solid #456b60;border-radius:7px;background:#092d28;color:white">
+          <select id="sdpCamType" style="padding:11px;border:1px solid #456b60;border-radius:7px;background:#092d28;color:white"><option value="mobile">Mobile phone camera</option><option value="fixed">Fixed camera</option></select>
+          <select id="sdpCamMethod" style="padding:11px;border:1px solid #456b60;border-radius:7px;background:#092d28;color:white"><option value="webrtc_mobile">Mobile WebRTC</option><option value="usb_gateway">USB gateway</option></select>
+          <button id="sdpCamRegister" class="primary">Register device for review</button>
+          <div id="sdpCamMessage" style="font-size:10px;color:#a9c7b8"></div>
+        </div>
+      </section>
+      <section style="margin-top:17px">
+        <b style="font-size:11px;color:#f0c17c">CAMERA INVENTORY</b>
+        <div style="overflow:auto;margin-top:9px"><table class="data-table" style="min-width:700px"><thead><tr><th>Device</th><th>Type</th><th>Connection</th><th>Approval</th><th>Health</th><th>Action</th></tr></thead><tbody>${deviceRows || '<tr><td colspan="6">No camera devices registered in this scope.</td></tr>'}</tbody></table></div>
+      </section>
+      <section style="margin-top:17px">
+        <b style="font-size:11px;color:#f0c17c">DEVICE ASSIGNMENTS</b>
+        <div style="overflow:auto;margin-top:9px"><table class="data-table" style="min-width:620px"><thead><tr><th>PU code</th><th>Polling unit</th><th>Ward</th><th>LGA</th><th>Status</th></tr></thead><tbody>${assignmentRows || '<tr><td colspan="5">No camera assignments have been created.</td></tr>'}</tbody></table></div>
+      </section>
+      <div style="font-size:9px;color:#a9c7b8;margin-top:12px">Device registration creates a pending record. It does not activate recording or authorise deployment. Deployment and any recording must follow applicable law, election rules and privacy safeguards.</div>
+    `;
+    document.getElementById("sdpCameraRefresh")?.addEventListener("click", loadCameraDashboard);
+    document.getElementById("sdpCamType")?.addEventListener("change", e => {
+      const type = e.target.value, method = document.getElementById("sdpCamMethod");
+      method.innerHTML = type === "mobile" ? '<option value="webrtc_mobile">Mobile WebRTC</option><option value="usb_gateway">USB gateway</option>' : '<option value="rtsp_gateway">RTSP gateway</option><option value="usb_gateway">USB gateway</option>';
+    });
+    document.getElementById("sdpCamRegister")?.addEventListener("click", async e => {
+      const btn=e.currentTarget, name=document.getElementById("sdpCamName").value.trim();
+      const message=document.getElementById("sdpCamMessage");
+      if (!name) { message.textContent="Enter a device name."; return; }
+      btn.disabled=true; btn.textContent="Registering...";
+      const result=await window.sdpSupabase.functions.invoke("camera-device-register",{body:{device_name:name,device_type:document.getElementById("sdpCamType").value,connection_method:document.getElementById("sdpCamMethod").value}});
+      if(result.error || result.data?.error) { message.textContent=result.data?.error || result.error.message; btn.disabled=false; btn.textContent="Register device for review"; return; }
+      message.textContent="Device registered. Code: "+(result.data?.camera?.device_code || "created")+" · Awaiting approval.";
+      await loadCameraDashboard();
+    });
+    root.querySelectorAll("[data-cam-action='approve']").forEach(btn=>btn.addEventListener("click",async()=>{
+      if(!confirm("Approve this registered camera device?")) return;
+      btn.disabled=true;
+      const result=await window.sdpSupabase.functions.invoke("camera-admin-manage",{body:{action:"approve",camera_device_id:btn.dataset.camId}});
+      if(result.error || result.data?.error) { alert(result.data?.error || result.error.message); btn.disabled=false; return; }
+      await loadCameraDashboard();
+    }));
+  }
+
   async function loadOperationalOverview() {
+    if (["camera_admin","lga_camera_coordinator","ward_camera_focal_officer"].includes(access?.role)) {
+      await loadCameraDashboard();
+      return;
+    }
+
     const root = document.getElementById("sdpOverviewLive");
     if (!root) return;
 
