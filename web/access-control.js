@@ -1192,7 +1192,7 @@
       <article style="border:1px solid #32665b;border-radius:9px;padding:12px;margin:8px 0;background:#0c302c">
         <b>${escapeHtml(u.full_name || "Name not supplied")}</b>
         <div style="font-size:10px;color:#a6c0b6;margin:4px 0 9px">${escapeHtml(u.email || "")} · ${u.invitation_pending ? "INVITATION PENDING" : escapeHtml(u.account_status)} · ${escapeHtml(u.role || "No role")}</div>
-        ${u.invitation_pending ? '<div style="display:flex;justify-content:flex-end;margin:0 0 9px"><button data-action="resend_invitation" class="secondary" style="border-color:#e5bd68;color:#f0c17c">↻ Resend invitation</button></div>' : ''}
+        ${u.invitation_pending ? '<div style="display:flex;justify-content:flex-end;margin:0 0 9px"><button data-action="resend_invitation" class="secondary" style="border-color:#e5bd68;color:#f0c17c">↻ Resend activation link</button></div>' : ''}
         <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
           <select data-role style="padding:8px;background:#092d28;color:white;border:1px solid #39695e;border-radius:6px">
             <option value="situation_room_admin">Situation Room Admin</option><option value="camera_admin">Camera Admin</option><option value="camera_operator">Camera Operator</option><option value="lga_coordinator">LGA Coordinator</option><option value="ward_officer">Ward Officer</option><option value="incident_verifier">Incident Verifier</option><option value="evidence_officer">Evidence Officer</option><option value="legal_officer">Legal Officer</option><option value="read_only">Read Only</option>
@@ -1393,18 +1393,18 @@
         button.onclick = async () => {
           const action = button.dataset.action;
           if (action === "resend_invitation") {
-            if (!window.confirm("Resend a fresh invitation link to " + (user.email || "this officer") + "?")) return;
+            if (!window.confirm("Resend a fresh activation link to " + (user.email || "this officer") + "?")) return;
             button.disabled = true;
             button.textContent = "Sending invitation...";
             const resend = await client.functions.invoke("sdp-access-admin", {
               body: { action: "resend_invitation", user_id: user.user_id }
             });
             if (resend.error || resend.data?.error) {
-              alert(resend.data?.error || resend.error.message || "The invitation could not be resent.");
+              alert(resend.data?.error || resend.error.message || "The activation email could not be resent.");
               button.disabled = false;
-              button.textContent = "↻ Resend invitation";
+              button.textContent = "↻ Resend activation link";
             } else {
-              alert(resend.data?.message || "Invitation resent.");
+              alert(resend.data?.message || "Activation link resent.");
               await manageAccess();
             }
             return;
