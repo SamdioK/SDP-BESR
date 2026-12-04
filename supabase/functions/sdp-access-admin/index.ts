@@ -11,6 +11,8 @@ const corsHeaders = {
 const allowedRoles = [
   "situation_room_admin",
   "camera_admin",
+  "lga_camera_coordinator",
+  "ward_camera_focal_officer",
   "camera_operator",
   "lga_coordinator",
   "ward_officer",
@@ -128,6 +130,9 @@ Deno.serve(async (req) => {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return json({ error: "Enter a valid email address." }, 400);
       if (!allowedRoles.includes(role)) return json({ error: "Select a permitted operational role." }, 400);
       if (!allowedScopes.includes(scopeType)) return json({ error: "Invalid access scope." }, 400);
+      if (role === "camera_admin" && scopeType !== "state") return json({ error: "The State Camera Network Administrator must have statewide scope." }, 400);
+      if (role === "lga_camera_coordinator" && scopeType !== "lga") return json({ error: "An LGA Camera Coordinator must be assigned to exactly one LGA." }, 400);
+      if (role === "ward_camera_focal_officer" && scopeType !== "ward") return json({ error: "A Ward Camera Focal Officer must be assigned to exactly one ward." }, 400);
 
       let scopeValue: string | null = null;
       if (scopeType === "lga") {
@@ -392,6 +397,10 @@ Deno.serve(async (req) => {
       if (!allowedScopes.includes(scopeType)) {
         return json({ error: "Invalid access scope." }, 400);
       }
+
+      if (role === "camera_admin" && scopeType !== "state") return json({ error: "The State Camera Network Administrator must have statewide scope." }, 400);
+      if (role === "lga_camera_coordinator" && scopeType !== "lga") return json({ error: "An LGA Camera Coordinator must be assigned to exactly one LGA." }, 400);
+      if (role === "ward_camera_focal_officer" && scopeType !== "ward") return json({ error: "A Ward Camera Focal Officer must be assigned to exactly one ward." }, 400);
 
       // This value is derived from verified database records.
       // Never trust body.scope_value for approval.
