@@ -120,9 +120,19 @@
       modules: ["Command overview", "Incident coordination", "Operational reporting", "Notifications", "Activity review"]
     },
     camera_admin: {
-      title: "Camera Administrator",
-      description: "Manage authorised camera inventory, assignments and device status.",
-      modules: ["Camera inventory", "Device assignments", "Camera health", "Camera audit"]
+      title: "State Camera Network Administrator",
+      description: "Oversee the statewide camera network, approve devices, coordinate LGA camera teams and review equipment health and audit records.",
+      modules: ["Statewide camera inventory", "LGA camera coordination", "Device approvals", "Network health", "Camera audit"]
+    },
+    lga_camera_coordinator: {
+      title: "LGA Camera Coordinator",
+      description: "Coordinate approved camera equipment and operators within your assigned Local Government Area.",
+      modules: ["LGA camera inventory", "Ward deployment coordination", "Operator coordination", "Device health", "LGA camera reports"]
+    },
+    ward_camera_focal_officer: {
+      title: "Ward Camera Focal Officer",
+      description: "Coordinate authorised camera deployment and report equipment status within your assigned ward.",
+      modules: ["Ward camera assignments", "Operator check-ins", "Equipment status", "Escalation to LGA coordinator"]
     },
     camera_operator: {
       title: "Camera Operator",
@@ -1195,7 +1205,7 @@
         ${u.invitation_pending ? '<div style="display:flex;justify-content:flex-end;margin:0 0 9px"><button data-action="resend_invitation" class="secondary" style="border-color:#e5bd68;color:#f0c17c">↻ Resend activation link</button></div>' : ''}
         <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
           <select data-role style="padding:8px;background:#092d28;color:white;border:1px solid #39695e;border-radius:6px">
-            <option value="situation_room_admin">Situation Room Admin</option><option value="camera_admin">Camera Admin</option><option value="camera_operator">Camera Operator</option><option value="lga_coordinator">LGA Coordinator</option><option value="ward_officer">Ward Officer</option><option value="incident_verifier">Incident Verifier</option><option value="evidence_officer">Evidence Officer</option><option value="legal_officer">Legal Officer</option><option value="read_only">Read Only</option>
+            <option value="situation_room_admin">Situation Room Admin</option><option value="camera_admin">State Camera Network Administrator</option><option value="lga_camera_coordinator">LGA Camera Coordinator</option><option value="ward_camera_focal_officer">Ward Camera Focal Officer</option><option value="camera_operator">Camera Operator</option><option value="lga_coordinator">LGA Coordinator</option><option value="ward_officer">Ward Officer</option><option value="incident_verifier">Incident Verifier</option><option value="evidence_officer">Evidence Officer</option><option value="legal_officer">Legal Officer</option><option value="read_only">Read Only</option>
           </select>
           <select data-scope style="padding:8px;background:#092d28;color:white;border:1px solid #39695e;border-radius:6px"><option value="state">Statewide</option><option value="lga">LGA</option><option value="ward">Ward</option><option value="polling_unit">Polling Unit</option></select>
           <div data-geography style="display:flex;gap:7px;flex-wrap:wrap">
@@ -1216,7 +1226,7 @@
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px">
           <input id="sdpNewFullName" placeholder="Full name" autocomplete="off">
           <input id="sdpNewEmail" type="email" placeholder="Official email address" autocomplete="off">
-          <select id="sdpNewRole"><option value="situation_room_admin">Situation Room Administrator</option><option value="camera_admin">Camera Administrator</option><option value="camera_operator">Camera Operator</option><option value="lga_coordinator">LGA Coordinator</option><option value="ward_officer">Ward Officer</option><option value="incident_verifier">Incident Verifier</option><option value="evidence_officer">Evidence Officer</option><option value="legal_officer">Legal Officer</option><option value="read_only">Read-only Officer</option></select>
+          <select id="sdpNewRole"><option value="situation_room_admin">Situation Room Administrator</option><option value="camera_admin">State Camera Network Administrator</option><option value="lga_camera_coordinator">LGA Camera Coordinator</option><option value="ward_camera_focal_officer">Ward Camera Focal Officer</option><option value="camera_operator">Camera Operator</option><option value="lga_coordinator">LGA Coordinator</option><option value="ward_officer">Ward Officer</option><option value="incident_verifier">Incident Verifier</option><option value="evidence_officer">Evidence Officer</option><option value="legal_officer">Legal Officer</option><option value="read_only">Read-only Officer</option></select>
           <select id="sdpNewScope"><option value="state">Statewide</option><option value="lga">LGA</option><option value="ward">Ward</option><option value="polling_unit">Polling Unit</option></select>
           <div id="sdpNewGeography" style="display:flex;flex-direction:column;gap:12px;grid-column:1/-1;width:100%;min-width:0">
             <div data-new-lga-wrap style="display:flex;flex-direction:column;gap:6px;width:100%">
