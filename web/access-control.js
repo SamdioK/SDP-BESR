@@ -341,7 +341,27 @@
       root.innerHTML = '<div style="padding:15px;border:1px solid #b75c51;border-radius:9px;background:#3b2526;color:#ffd0c8"><b>Camera dashboard could not load</b><p style="font-size:10px">' +
         escapeHtml(data?.error || error?.message || "Request failed") +
         '</p><button id="sdpCameraRefresh" class="secondary">Retry</button></div>';
-      document.getElementById("sdpCameraRefresh")?.addEventListener("click", loadCameraDashboard);
+      root.querySelectorAll("[data-assignment-action]").forEach(btn=>btn.addEventListener("click",async()=>{
+      const action=btn.dataset.assignmentAction;
+      if(!confirm(action==="activate"?"Approve and activate this camera deployment?":"Suspend this camera deployment?")) return;
+      btn.disabled=true;
+      const result=await window.sdpSupabase.functions.invoke("camera-assignment-manage",{body:{action,assignment_id:btn.dataset.assignmentId}});
+      if(result.error || result.data?.error){alert(result.data?.error || result.error.message);btn.disabled=false;return;}
+      await loadCameraDashboard();
+    }));
+    document.getElementById("sdpCreateCameraAssignment")?.addEventListener("click",async()=>{
+      const btn=document.getElementById("sdpCreateCameraAssignment"),msg=document.getElementById("sdpAssignmentMessage");
+      const camera_device_id=document.getElementById("sdpAssignCamera").value;
+      const polling_unit_id=document.getElementById("sdpAssignPu").value;
+      const assigned_user_id=document.getElementById("sdpAssignOperator").value;
+      if(!camera_device_id || !polling_unit_id){msg.textContent="Select an approved camera and verified polling unit.";return;}
+      btn.disabled=true;btn.textContent="Creating assignment...";
+      const result=await window.sdpSupabase.functions.invoke("camera-assignment-manage",{body:{action:"create",camera_device_id,polling_unit_id,assigned_user_id}});
+      if(result.error || result.data?.error){msg.textContent=result.data?.error || result.error.message;btn.disabled=false;btn.textContent="Create deployment assignment";return;}
+      msg.textContent=result.data?.message || "Deployment assignment created.";
+      await loadCameraDashboard();
+    });
+    document.getElementById("sdpCameraRefresh")?.addEventListener("click", loadCameraDashboard);
       return;
     }
     const counts = data.counts || {};
@@ -354,7 +374,14 @@
       ["PENDING ASSIGNMENTS",counts.pending_assignments],["ACTIVE OPERATORS",counts.operators]
     ];
     const deviceRows = (data.devices || []).map(d => '<tr><td><b>'+escapeHtml(d.device_code)+'</b><br>'+escapeHtml(d.device_name)+'</td><td>'+escapeHtml(d.device_type)+'</td><td>'+escapeHtml(d.connection_method)+'</td><td>'+escapeHtml(d.device_status)+'</td><td>'+escapeHtml(d.last_connection_status || "never_connected")+'</td><td>'+(canApprove && d.device_status === "pending" ? '<button data-cam-action="approve" data-cam-id="'+escapeHtml(d.id)+'" class="secondary">Approve</button>' : '—')+'</td></tr>').join("");
-    const assignmentRows = (data.assignments || []).map(a => '<tr><td>'+escapeHtml(a.polling_unit_code || "—")+'</td><td>'+escapeHtml(a.polling_unit_name || "—")+'</td><td>'+escapeHtml(a.ward_name || "—")+'</td><td>'+escapeHtml(a.lga_name || "—")+'</td><td>'+escapeHtml(a.assignment_status)+'</td></tr>').join("");
+    const operatorNames = new Map((data.operators || []).map(o => [o.user_id, o.full_name || o.email || o.user_id]));
+    const assignmentRows = (data.assignments || []).map(a => '<tr><td>'+escapeHtml(a.polling_unit_code || "—")+'</td><td>'+escapeHtml(a.polling_unit_name || "—")+'</td><td>'+escapeHtml(a.ward_name || "—")+'</td><td>'+escapeHtml(a.lga_name || "—")+'</td><td>'+escapeHtml(operatorNames.get(a.assigned_user_id) || "Unassigned")+'</td><td>'+escapeHtml(a.assignment_status)+'</td><td>'+(canApprove && a.assignment_status === "pending" ? '<button data-assignment-action="activate" data-assignment-id="'+escapeHtml(a.id)+'" class="secondary">Approve & activate</button>' : canApprove && a.assignment_status === "active" ? '<button data-assignment-action="suspend" data-assignment-id="'+escapeHtml(a.id)+'" class="secondary">Suspend</button>' : '—')+'</td></tr>').join("");
+    const approvedDevices = (data.devices || []).filter(d => d.device_status === "approved");
+    const pollingUnits = data.polling_units || [];
+    const activeOperators = data.operators || [];
+    const deviceOptions = approvedDevices.map(d => '<option value="'+escapeHtml(d.id)+'">'+escapeHtml(d.device_code+' · '+d.device_name)+'</option>').join("");
+    const puOptions = pollingUnits.map(p => '<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.full_code+' · '+p.pu_name+' · '+p.ward_name+' · '+p.lga_name)+'</option>').join("");
+    const operatorOptions = activeOperators.map(o => '<option value="'+escapeHtml(o.user_id)+'">'+escapeHtml((o.full_name || o.email || 'Camera Operator')+' · '+(o.email || '')+'</option>').join("");
     root.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
         <div><b style="font-size:11px;color:#f0c17c">CAMERA NETWORK CONTROL</b>
@@ -379,9 +406,28 @@
         <b style="font-size:11px;color:#f0c17c">CAMERA INVENTORY</b>
         <div style="overflow:auto;margin-top:9px"><table class="data-table" style="min-width:700px"><thead><tr><th>Device</th><th>Type</th><th>Connection</th><th>Approval</th><th>Health</th><th>Action</th></tr></thead><tbody>${deviceRows || '<tr><td colspan="6">No camera devices registered in this scope.</td></tr>'}</tbody></table></div>
       </section>
+      <section style="margin-top:17px;padding:14px;background:#123a33;border:1px solid #456b60;border-radius:10px">
+        <b style="font-size:11px;color:#f0c17c">DEPLOY CAMERA TO POLLING UNIT</b>
+        <p style="font-size:10px;color:#b8ccc4">Only approved cameras and verified polling units can be selected. Deployment remains pending until statewide approval.</p>
+        <div style="display:grid;gap:9px;margin-top:10px">
+          <select id="sdpAssignCamera" style="padding:11px;background:#092d28;color:white;border:1px solid #456b60;border-radius:7px"><option value="">Select approved camera</option>${deviceOptions}</select>
+          <select id="sdpAssignPu" style="padding:11px;background:#092d28;color:white;border:1px solid #456b60;border-radius:7px"><option value="">Select verified polling unit</option>${puOptions}</select>
+          <select id="sdpAssignOperator" style="padding:11px;background:#092d28;color:white;border:1px solid #456b60;border-radius:7px"><option value="">Assign camera operator (optional)</option>${operatorOptions}</select>
+          <button id="sdpCreateCameraAssignment" class="primary" ${!approvedDevices.length || !pollingUnits.length ? "disabled" : ""}>Create deployment assignment</button>
+          <div id="sdpAssignmentMessage" style="font-size:10px;color:#b8ccc4"></div>
+        </div>
+      </section>
       <section style="margin-top:17px">
-        <b style="font-size:11px;color:#f0c17c">DEVICE ASSIGNMENTS</b>
-        <div style="overflow:auto;margin-top:9px"><table class="data-table" style="min-width:620px"><thead><tr><th>PU code</th><th>Polling unit</th><th>Ward</th><th>LGA</th><th>Status</th></tr></thead><tbody>${assignmentRows || '<tr><td colspan="5">No camera assignments have been created.</td></tr>'}</tbody></table></div>
+        <b style="font-size:11px;color:#f0c17c">DEPLOYMENT ASSIGNMENTS</b>
+        <div style="overflow:auto;margin-top:9px"><table class="data-table" style="min-width:820px"><thead><tr><th>PU code</th><th>Polling unit</th><th>Ward</th><th>LGA</th><th>Operator</th><th>Status</th><th>Action</th></tr></thead><tbody>${assignmentRows || '<tr><td colspan="7">No camera assignments have been created.</td></tr>'}</tbody></table></div>
+      </section>
+      <section style="margin-top:17px">
+        <b style="font-size:11px;color:#f0c17c">ACTIVE CAMERA OPERATORS</b>
+        <div style="overflow:auto;margin-top:9px"><table class="data-table" style="min-width:620px"><thead><tr><th>Officer</th><th>Email</th><th>Scope</th><th>Geography</th><th>Status</th></tr></thead><tbody>${activeOperators.map(o=>'<tr><td>'+escapeHtml(o.full_name || 'Name not supplied')+'</td><td>'+escapeHtml(o.email || '—')+'</td><td>'+escapeHtml(o.scope_type || '—')+'</td><td>'+escapeHtml(o.scope_value || 'Statewide')+'</td><td>'+escapeHtml(o.account_status)+'</td></tr>').join('') || '<tr><td colspan="5">No active camera operators in this scope.</td></tr>'}</tbody></table></div>
+      </section>
+      <section style="margin-top:17px">
+        <b style="font-size:11px;color:#f0c17c">CAMERA AUDIT TRAIL</b>
+        <div style="overflow:auto;margin-top:9px"><table class="data-table" style="min-width:600px"><thead><tr><th>Entity</th><th>Record</th><th>Operation</th><th>Changed at</th></tr></thead><tbody>${(data.audit || []).map(a=>'<tr><td>'+escapeHtml(a.entity_type)+'</td><td>'+escapeHtml(a.entity_id)+'</td><td>'+escapeHtml(a.operation)+'</td><td>'+escapeHtml(a.changed_at || '—')+'</td></tr>').join('') || '<tr><td colspan="4">No audit entries recorded.</td></tr>'}</tbody></table></div>
       </section>
       <div style="font-size:9px;color:#a9c7b8;margin-top:12px">Device registration creates a pending record. It does not activate recording or authorise deployment. Deployment and any recording must follow applicable law, election rules and privacy safeguards.</div>
     `;
