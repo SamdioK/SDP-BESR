@@ -16,16 +16,18 @@ Deno.serve(async (req) => {
     if ("error" in auth) return jsonResponse(auth.status, { error: auth.error });
 
     const client = adminClient();
-    if (!(await requireCameraAdmin(client, auth.user.id))) {
-      return jsonResponse(403, { error: "Active statewide Camera Administrator access required" });
+    const { data: gps } = await client.from("gps_platform_admins").select("user_id").eq("user_id", auth.user.id).maybeSingle();
+    const { data: access } = await client.from("sdp_user_access").select("role,account_status,scope_type,scope_value").eq("user_id", auth.user.id).maybeSingle();
+    const role = gps ? "gps_admin" : access?.role;
+    if (!gps && (!access || access.account_status !== "active" || !["camera_admin","lga_camera_coordinator","ward_camera_focal_officer"].includes(String(role)))) {
+      return jsonResponse(403, { error: "Active camera administration access required" });
     }
-
     const body = await parseBody(req);
     const action = body.action;
 
     if (action === "create") {
-      if (!isUuid(body.camera_device_id) || !isUuid(body.polling_unit_id) || !isUuid(body.assigned_user_id)) {
-        return jsonResponse(422, { error: "camera_device_id, polling_unit_id and assigned_user_id must be UUIDs" });
+      if (!isUuid(body.camera_device_id) || !isUuid(body.polling_unit_id) || (body.assigned_user_id && !isUuid(body.assigned_user_id))) {
+        return jsonResponse(422, { error: "camera_device_id and polling_unit_id must be UUIDs; assigned_user_id is optional" });
       }
 
       const { data: camera, error: cameraError } = await client
@@ -47,19 +49,30 @@ Deno.serve(async (req) => {
         .maybeSingle();
       if (puError) throw new Error("Could not verify polling unit");
       if (!pu) return jsonResponse(422, { error: "Polling unit not found or not verified" });
+      if (!gps && access?.scope_type === "lga" && access.scope_value !== pu.lga_name) return jsonResponse(403, { error: "Polling unit is outside your LGA scope" });
+      if (!gps && access?.scope_type === "ward") {
+        const [lga, ward] = String(access.scope_value || "").split("|");
+        if (pu.lga_name !== lga || String(pu.ward_code || "") !== ward) return jsonResponse(403, { error: "Polling unit is outside your ward scope" });
+      }
 
-      const { data: operator, error: operatorError } = await client.auth.admin.getUserById(String(body.assigned_user_id));
-      if (operatorError || !operator.user) return jsonResponse(422, { error: "Assigned operator account does not exist" });
-
-      const { data: operatorAccess, error: accessError } = await client
-        .from("sdp_user_access")
-        .select("user_id")
-        .eq("user_id", operator.user.id)
-        .eq("role", "camera_operator")
-        .eq("account_status", "active")
-        .maybeSingle();
-      if (accessError) throw new Error("Could not verify camera operator access");
-      if (!operatorAccess) return jsonResponse(422, { error: "Assigned account must have active Camera Operator access" });
+      let assignedOperatorId: string | null = null;
+      if (body.assigned_user_id) {
+        const { data: operatorAccess, error: accessError } = await client
+          .from("sdp_user_access")
+          .select("user_id,scope_type,scope_value")
+          .eq("user_id", String(body.assigned_user_id))
+          .eq("role", "camera_operator")
+          .eq("account_status", "active")
+          .maybeSingle();
+        if (accessError) throw new Error("Could not verify camera operator access");
+        if (!operatorAccess) return jsonResponse(422, { error: "Assigned account must have active Camera Operator access" });
+        const allowed = operatorAccess.scope_type === "state" ||
+          (operatorAccess.scope_type === "lga" && operatorAccess.scope_value === pu.lga_name) ||
+          (operatorAccess.scope_type === "ward" && operatorAccess.scope_value === pu.lga_name + "|" + pu.ward_code) ||
+          (operatorAccess.scope_type === "polling_unit" && operatorAccess.scope_value === pu.full_code);
+        if (!allowed) return jsonResponse(403, { error: "Operator is not authorised for this polling unit" });
+        assignedOperatorId = operatorAccess.user_id;
+      }
 
       const { data, error } = await client
         .from("camera_assignments")
@@ -70,7 +83,7 @@ Deno.serve(async (req) => {
           polling_unit_name: pu.pu_name,
           ward_name: pu.ward_name,
           lga_name: pu.lga_name,
-          assigned_user_id: operator.user.id,
+          assigned_user_id: assignedOperatorId,
           assignment_status: "pending",
           created_by: auth.user.id,
         })
@@ -85,6 +98,7 @@ Deno.serve(async (req) => {
     }
 
     if (action === "activate" || action === "suspend" || action === "end") {
+      if (!["gps_admin","camera_admin"].includes(String(role))) return jsonResponse(403, { error: "Only statewide Camera Administrator can approve, suspend or end deployments" });
       if (!isUuid(body.assignment_id)) return jsonResponse(422, { error: "assignment_id must be a UUID" });
       const { data: assignment, error: readError } = await client
         .from("camera_assignments")
