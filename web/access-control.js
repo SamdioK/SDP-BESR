@@ -1131,7 +1131,14 @@
     loadVerifierQueue();
   }
 
-  if (access.role === "situation_room_admin") {
+  if ([
+    "situation_room_admin",
+    "camera_admin",
+    "lga_camera_coordinator",
+    "ward_camera_focal_officer"
+  ].includes(access.role)) {
+    // These roles have live operational modules implemented below.
+    // Render the relevant dashboard instead of the generic placeholder.
     loadOperationalOverview();
   } else {
     const root = document.getElementById("sdpOverviewLive");
