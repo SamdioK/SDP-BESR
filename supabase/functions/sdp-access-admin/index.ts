@@ -219,18 +219,120 @@ Deno.serve(async (req) => {
       return json({ success: true, user_id: invited.user.id, message: "Account registered. An invitation email has been sent so the user can set their password." }, 201);
     }
 
-    // LIST USERS
+    // LIST USERS WITH AUTH INVITATION STATE
     if (action === "list") {
-      const { data, error } = await admin
+      const { data: accessRows, error } = await admin
         .from("sdp_user_access")
         .select(
           "user_id,full_name,email,role,account_status,scope_type,scope_value,created_at"
         )
         .order("created_at", { ascending: true });
-
       if (error) throw error;
 
-      return json({ users: data || [] });
+      const { data: authUsers, error: authListError } =
+        await admin.auth.admin.listUsers({ page: 1, perPage: 1000 });
+      if (authListError) throw authListError;
+
+      const authById = new Map((authUsers?.users || []).map((u) => [u.id, u]));
+      const users = (accessRows || []).map((row) => {
+        const authUser = authById.get(row.user_id);
+        const confirmedAt = authUser?.confirmed_at || authUser?.email_confirmed_at || null;
+        return {
+          ...row,
+          invitation_pending: Boolean(authUser && !confirmedAt),
+          invited_at: authUser?.invited_at || null,
+          confirmation_sent_at: authUser?.confirmation_sent_at || null,
+          confirmed_at: confirmedAt,
+        };
+      });
+      return json({ users });
+    }
+
+    // RESEND INVITATION: only for an existing, unconfirmed account.
+    if (action === "resend_invitation") {
+      const targetId = String(body.user_id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetId)) {
+        return json({ error: "A valid user_id is required." }, 400);
+      }
+
+      const { data: target, error: targetError } = await admin
+        .from("sdp_user_access")
+        .select("user_id,full_name,email,role,account_status")
+        .eq("user_id", targetId)
+        .maybeSingle();
+      if (targetError) throw targetError;
+      if (!target) return json({ error: "Officer account not found." }, 404);
+      if (target.account_status !== "active") {
+        return json({ error: "Only active officer accounts can receive a new invitation." }, 400);
+      }
+
+      const { data: authResult, error: authError } = await admin.auth.admin.getUserById(targetId);
+      if (authError || !authResult?.user) {
+        return json({ error: authError?.message || "The authentication account could not be found." }, 404);
+      }
+      const authUser = authResult.user;
+      if (authUser.confirmed_at || authUser.email_confirmed_at) {
+        return json({ error: "This account has already accepted its invitation. A new invitation is not required." }, 409);
+      }
+
+      const issuedAt = new Date();
+      const issuedParts = new Intl.DateTimeFormat("en-US", {
+        timeZone: "Africa/Lagos",
+        weekday: "long",
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true
+      }).formatToParts(issuedAt).reduce((parts, part) => {
+        parts[part.type] = part.value;
+        return parts;
+      }, {} as Record<string, string>);
+      const invitationIssuedAt = `${issuedParts.weekday} ${issuedParts.month} ${issuedParts.day}, ${issuedParts.year} | ${issuedParts.hour}:${issuedParts.minute} ${issuedParts.dayPeriod} WAT`;
+
+      const previousMetadata = authUser.user_metadata || {};
+      const nextMetadata = {
+        ...previousMetadata,
+        full_name: target.full_name || previousMetadata.full_name || "",
+        invitation_issued_at: invitationIssuedAt,
+        sdp_besr_admin_registered: true
+      };
+      const { error: metadataError } = await admin.auth.admin.updateUserById(targetId, {
+        user_metadata: nextMetadata
+      });
+      if (metadataError) throw metadataError;
+
+      const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(target.email, {
+        redirectTo: "https://samdiok.github.io/SDP-BESR/",
+        data: nextMetadata
+      });
+      if (inviteError) {
+        await admin.auth.admin.updateUserById(targetId, { user_metadata: previousMetadata });
+        return json({
+          error: inviteError.message.includes("already registered")
+            ? "Supabase did not accept a second invitation for this existing account. The account was preserved; no duplicate was created."
+            : inviteError.message
+        }, 400);
+      }
+
+      const { error: auditError } = await admin.from("sdp_access_audit").insert({
+        actor_user_id: actorId,
+        target_user_id: targetId,
+        action: "invitation_resent",
+        old_role: target.role,
+        new_role: target.role,
+        old_status: target.account_status,
+        new_status: target.account_status,
+        notes: `Invitation email resent to ${target.email} at ${invitationIssuedAt}.`
+      });
+      if (auditError) throw auditError;
+
+      return json({
+        success: true,
+        message: `A new invitation email has been sent to ${target.email}.`,
+        invitation_issued_at: invitationIssuedAt
+      });
     }
 
     // VALIDATE ACTION
