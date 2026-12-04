@@ -51,7 +51,12 @@
   // Supabase invite links establish a temporary session. Require the recipient
   // to choose a permanent password before granting access to the protected app.
   const inviteHash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
-  const inviteFlow = ["invite", "recovery"].includes(inviteHash.get("type"));
+  const inviteQuery = new URLSearchParams(location.search || "");
+  // Supabase may return recovery links as a URL hash, query parameters, or
+  // exchange a PKCE code before the page finishes initialising.
+  let inviteFlow = ["invite", "recovery"].includes(inviteHash.get("type")) ||
+    ["invite", "recovery"].includes(inviteQuery.get("type")) ||
+    Boolean(inviteQuery.get("code"));
   let passwordPanel = document.getElementById("sdpPasswordSetupPanel");
   if (!passwordPanel) {
     passwordPanel = document.createElement("section");
@@ -1617,6 +1622,18 @@
   }
 
   client.auth.onAuthStateChange(async function (event) {
+    // Supabase emits PASSWORD_RECOVERY after a valid recovery link is consumed.
+    // This is the authoritative signal even when the URL no longer contains
+    // type=recovery (for example, PKCE code exchange).
+    if (event === "PASSWORD_RECOVERY") {
+      inviteFlow = true;
+      showPasswordSetup();
+      return;
+    }
+    if (event === "SIGNED_IN" && inviteFlow) {
+      showPasswordSetup();
+      return;
+    }
     if (event === "SIGNED_OUT") {
       lock();
       form.reset();
