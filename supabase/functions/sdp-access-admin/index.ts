@@ -303,17 +303,19 @@ Deno.serve(async (req) => {
       });
       if (metadataError) throw metadataError;
 
-      const { error: inviteError } = await admin.auth.admin.inviteUserByEmail(target.email, {
-        redirectTo: "https://samdiok.github.io/SDP-BESR/",
-        data: nextMetadata
+      // Supabase Auth does not expose an invite-specific resend operation.
+      // Its supported resend endpoint reissues the confirmation/activation link
+      // for an existing unconfirmed identity without deleting or recreating it.
+      const { error: resendError } = await admin.auth.resend({
+        type: "signup",
+        email: target.email,
+        options: {
+          emailRedirectTo: "https://samdiok.github.io/SDP-BESR/"
+        }
       });
-      if (inviteError) {
+      if (resendError) {
         await admin.auth.admin.updateUserById(targetId, { user_metadata: previousMetadata });
-        return json({
-          error: inviteError.message.includes("already registered")
-            ? "Supabase did not accept a second invitation for this existing account. The account was preserved; no duplicate was created."
-            : inviteError.message
-        }, 400);
+        return json({ error: resendError.message }, 400);
       }
 
       const { error: auditError } = await admin.from("sdp_access_audit").insert({
