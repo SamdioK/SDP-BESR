@@ -381,7 +381,7 @@
     const activeOperators = data.operators || [];
     const deviceOptions = approvedDevices.map(d => '<option value="'+escapeHtml(d.id)+'">'+escapeHtml(d.device_code+' · '+d.device_name)+'</option>').join("");
     const puOptions = pollingUnits.map(p => '<option value="'+escapeHtml(p.id)+'">'+escapeHtml(p.full_code+' · '+p.pu_name+' · '+p.ward_name+' · '+p.lga_name)+'</option>').join("");
-    const operatorOptions = activeOperators.map(o => '<option value="'+escapeHtml(o.user_id)+'">'+escapeHtml((o.full_name || o.email || 'Camera Operator')+' · '+(o.email || '')+'</option>').join("");
+    const operatorOptions = activeOperators.map(o => '<option value="'+escapeHtml(o.user_id)+'">'+escapeHtml((o.full_name || o.email || 'Camera Operator')+' · '+(o.email || ''))+'</option>').join("");
     root.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px">
         <div><b style="font-size:11px;color:#f0c17c">CAMERA NETWORK CONTROL</b>
