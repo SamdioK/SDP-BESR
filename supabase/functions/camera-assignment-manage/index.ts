@@ -1,9 +1,12 @@
-import {
-  adminClient, authenticate, corsHeaders, jsonResponse, parseBody, requireCameraAdmin,
-  isUuid,
-} from "../_shared/camera-common.ts";
-
-Deno.serve(async (req) => {
+const corsHeaders={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, x-client-info, apikey, content-type","Access-Control-Allow-Methods":"POST, OPTIONS"};
+const jsonResponse=(status:number,payload:Record<string,unknown>)=>new Response(JSON.stringify(payload),{status,headers:{...corsHeaders,"Content-Type":"application/json"}});
+const getEnv=(n:string)=>{const v=Deno.env.get(n);if(!v)throw new Error("Missing server environment variable: "+n);return v;};
+const adminClient=()=>createClient(getEnv("SUPABASE_URL"),getEnv("SUPABASE_SERVICE_ROLE_KEY"),{auth:{autoRefreshToken:false,persistSession:false}});
+const authenticate=async(req:Request)=>{const m=(req.headers.get("Authorization")||"").match(/^Bearer\\s+(.+)$/i);if(!m)return {error:"Missing bearer token",status:401 as const};const client=adminClient();const {data,error}=await client.auth.getUser(m[1]);if(error||!data.user)return {error:"Invalid or expired session",status:401 as const};return {user:data.user,client};};
+const requireCameraAdmin=async(db:ReturnType<typeof adminClient>,id:string)=>{const {data:gps,error:ge}=await db.from("gps_platform_admins").select("user_id").eq("user_id",id).maybeSingle();if(ge)throw ge;if(gps)return true;const {data,error}=await db.from("sdp_user_access").select("user_id").eq("user_id",id).eq("role","camera_admin").eq("account_status","active").eq("scope_type","state").maybeSingle();if(error)throw error;return !!data;};
+const isUuid=(v:unknown):v is string=>typeof v==="string"&&/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
+const parseBody=async(req:Request)=>{try{const b=await req.json();if(!b||typeof b!=="object"||Array.isArray(b))throw 0;return b as Record<string,unknown>;}catch{throw new Error("Invalid JSON request body");}};
+\nDeno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") return jsonResponse(405, { error: "Method not allowed" });
 
