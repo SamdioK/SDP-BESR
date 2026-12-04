@@ -48,6 +48,67 @@
     loginPanel.hidden = true;
     requestPanel.hidden = false;
   }
+  // Supabase invite links establish a temporary session. Require the recipient
+  // to choose a permanent password before granting access to the protected app.
+  const inviteHash = new URLSearchParams((location.hash || "").replace(/^#/, ""));
+  const inviteFlow = ["invite", "recovery"].includes(inviteHash.get("type"));
+  let passwordPanel = document.getElementById("sdpPasswordSetupPanel");
+  if (!passwordPanel) {
+    passwordPanel = document.createElement("section");
+    passwordPanel.id = "sdpPasswordSetupPanel";
+    passwordPanel.hidden = true;
+    passwordPanel.style.cssText = "padding:22px;background:#102f2a;border:1px solid #456b60;border-radius:12px;color:#fff";
+    passwordPanel.innerHTML = `
+      <div style="font-size:11px;letter-spacing:1.5px;color:#edb66e;font-weight:800">ACCOUNT ACTIVATION</div>
+      <h2 style="margin:9px 0;color:#fff">Create your password</h2>
+      <p style="font-size:13px;line-height:1.6;color:#c4d8ce">Your invitation has been verified. Set a private password now. You will use this password for future sign-ins.</p>
+      <form id="sdpSetPasswordForm" autocomplete="off">
+        <label for="sdpNewPassword" style="display:block;margin:14px 0 6px;font-size:12px">New password</label>
+        <input id="sdpNewPassword" type="password" minlength="10" autocomplete="new-password" required style="width:100%;box-sizing:border-box;padding:12px;border-radius:7px;border:1px solid #648579;background:#09251f;color:#fff">
+        <label for="sdpConfirmPassword" style="display:block;margin:12px 0 6px;font-size:12px">Confirm password</label>
+        <input id="sdpConfirmPassword" type="password" minlength="10" autocomplete="new-password" required style="width:100%;box-sizing:border-box;padding:12px;border-radius:7px;border:1px solid #648579;background:#09251f;color:#fff">
+        <button id="sdpSavePassword" type="submit" style="width:100%;padding:13px;margin-top:17px;border:0;border-radius:7px;background:#ed8735;color:#1d211c;font-weight:800">Save password and continue</button>
+      </form>
+      <p id="sdpPasswordSetupMessage" role="status" style="font-size:12px;color:#ffc38e;margin-top:12px"></p>
+    `;
+    loginPanel.parentNode.insertBefore(passwordPanel, loginPanel.nextSibling);
+  }
+
+  function showPasswordSetup() {
+    lock();
+    loginPanel.hidden = true;
+    requestPanel.hidden = true;
+    passwordPanel.hidden = false;
+  }
+
+  document.getElementById("sdpSetPasswordForm").addEventListener("submit", async function(event) {
+    event.preventDefault();
+    const password = document.getElementById("sdpNewPassword").value;
+    const confirmation = document.getElementById("sdpConfirmPassword").value;
+    const status = document.getElementById("sdpPasswordSetupMessage");
+    const button = document.getElementById("sdpSavePassword");
+    if (password.length < 10) { status.textContent = "Use at least 10 characters."; return; }
+    if (password !== confirmation) { status.textContent = "The passwords do not match."; return; }
+    button.disabled = true;
+    button.textContent = "Saving password...";
+    try {
+      const { data: sessionData, error: sessionError } = await client.auth.getSession();
+      if (sessionError || !sessionData.session) throw new Error("Your invitation session has expired. Ask an administrator to resend the activation link.");
+      const { error } = await client.auth.updateUser({ password });
+      if (error) throw error;
+      history.replaceState(null, document.title, location.pathname + location.search);
+      passwordPanel.hidden = true;
+      document.getElementById("sdpSetPasswordForm").reset();
+      say("Password created successfully. Opening your authorised workspace...", "#9ce0bd");
+      await verifyAccess();
+    } catch (error) {
+      status.textContent = error.message || "Password could not be saved.";
+      status.style.color = "#ffaaa4";
+      button.disabled = false;
+      button.textContent = "Save password and continue";
+    }
+  });
+
   function escapeHtml(value) {
     return String(value).replace(/[&<>"']/g, c => ({
       "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
@@ -1549,6 +1610,7 @@
   client.auth.getSession().then(async ({ data, error }) => {
     if (error) { lock(); say(error.message, "#ffaaa4"); return; }
     if (data.session) {
+      if (inviteFlow) { showPasswordSetup(); return; }
       try { await verifyAccess(); }
       catch (e) { await client.auth.signOut(); say(e.message, "#ffaaa4"); }
     } else lock();
