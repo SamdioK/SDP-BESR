@@ -55,30 +55,36 @@ Deno.serve(async (req) => {
     const { data: assignments, error: assignmentError } = await assignmentsQuery;
     if (assignmentError) throw assignmentError;
 
-    let devicesQuery = db.from("camera_devices")
+    const { data: allDevices, error: deviceError } = await db.from("camera_devices")
       .select("id,device_code,device_name,device_type,connection_method,device_status,last_seen_at,last_connection_status,created_at,registered_by,owner_user_id")
-      .order("created_at", { ascending: false }).limit(300);
-    if (scope.scope_type !== "state") {
-      const visibleIds = [...new Set((assignments || []).map((a: any) => a.camera_device_id))];
-      const filterIds = [...new Set([...visibleIds, auth.user.id])];
-      devicesQuery = devicesQuery.or("registered_by.eq." + auth.user.id + ",owner_user_id.eq." + auth.user.id);
-    }
-    const { data: devices, error: deviceError } = await devicesQuery;
+      .order("created_at", { ascending: false }).limit(500);
     if (deviceError) throw deviceError;
+    const assignedCameraIds = new Set((assignments || []).map((a: any) => a.camera_device_id));
+    const devices = scope.scope_type === "state" ? (allDevices || []) :
+      (allDevices || []).filter((d: any) => assignedCameraIds.has(d.id) || d.registered_by === auth.user.id || d.owner_user_id === auth.user.id);
 
-    let operatorsQuery = db.from("sdp_user_access")
+    const { data: allOperators, error: operatorsError } = await db.from("sdp_user_access")
       .select("user_id,full_name,email,role,account_status,scope_type,scope_value")
       .eq("role","camera_operator").eq("account_status","active").order("full_name");
-    if (scope.scope_type === "lga") operatorsQuery = operatorsQuery.or("scope_type.eq.state,scope_value.eq." + encodeURIComponent(String(scope.scope_value)));
-    if (scope.scope_type === "ward") operatorsQuery = operatorsQuery.eq("scope_value", scope.scope_value);
-    const { data: operators, error: operatorsError } = await operatorsQuery;
     if (operatorsError) throw operatorsError;
+    const puCodes = new Set((pus || []).map((p: any) => p.full_code));
+    const operators = scope.scope_type === "state" ? (allOperators || []) :
+      (allOperators || []).filter((o: any) =>
+        o.scope_type === "lga" && o.scope_value === scope.scope_value ||
+        o.scope_type === "ward" && o.scope_value === scope.scope_value ||
+        o.scope_type === "polling_unit" && puCodes.has(o.scope_value)
+      );
 
-    let auditQuery = db.from("camera_device_audit")
+    const visibleEntityIds = new Set([
+      ...devices.map((d: any) => d.id),
+      ...(assignments || []).map((a: any) => a.id)
+    ]);
+    const { data: allAudit, error: auditError } = await db.from("camera_device_audit")
       .select("id,entity_type,entity_id,operation,changed_at,changed_by")
-      .order("changed_at", { ascending: false }).limit(20);
-    const { data: audit, error: auditError } = await auditQuery;
+      .order("changed_at", { ascending: false }).limit(200);
     if (auditError) throw auditError;
+    const audit = scope.scope_type === "state" ? (allAudit || []).slice(0,20) :
+      (allAudit || []).filter((a: any) => visibleEntityIds.has(a.entity_id)).slice(0,20);
 
     const counts = {
       total_devices: devices?.length || 0,
