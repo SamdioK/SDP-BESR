@@ -363,7 +363,13 @@ Deno.serve(async (req) => {
       if (!authUser.confirmed_at && !authUser.email_confirmed_at) {
         return json({ error: "This officer has not accepted the original invitation. Use Resend activation link instead." }, 409);
       }
-      const { error: resetError } = await userClient.auth.resetPasswordForEmail(target.email, {
+      // Send the recovery email through a clean public Auth client.
+      // userClient carries the administrator's bearer token, which must not
+      // be forwarded as the target officer's recovery request.
+      const recoveryClient = createClient(url, anonKey, {
+        auth: { persistSession: false, autoRefreshToken: false }
+      });
+      const { error: resetError } = await recoveryClient.auth.resetPasswordForEmail(target.email, {
         redirectTo: "https://samdiok.github.io/SDP-BESR/"
       });
       if (resetError) return json({ error: resetError.message }, 400);
