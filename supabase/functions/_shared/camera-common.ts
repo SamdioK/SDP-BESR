@@ -27,7 +27,7 @@ export function adminClient(): SupabaseClient {
 
 export async function authenticate(req: Request) {
   const header = req.headers.get("Authorization") || "";
-  const match = header.match(/^Bearer\\s+(.+)$/i);
+  const match = header.match(/^Bearer\s+(.+)$/i);
   if (!match) return { error: "Missing bearer token", status: 401 as const };
 
   const token = match[1];
